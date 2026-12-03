@@ -1,0 +1,9 @@
+{
+  "name": "nlp-stocklab",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": true,
+  "build": {
+    "command": "npm run build"
+  }
+}

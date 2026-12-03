@@ -1,0 +1,13 @@
+{
+  "name": "guanlan-stocklab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "前后端分离股票数据实验室，课程大作业阶段一",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test",
+    "build": "node scripts/build.mjs"
+  }
+}

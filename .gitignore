@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.wrangler/
+.openai/
+*.log
+*.aux
+*.xdv
+*.synctex.gz
+.DS_Store
+.sites-runtime/
+.sites-checkout/
+tmp/
+output/

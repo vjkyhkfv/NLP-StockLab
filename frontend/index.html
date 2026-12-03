@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fb">
+  <meta name="description" content="观澜 StockLab 股票行情工作台，使用后端提供的确定性模拟数据。">
+  <title>观澜 StockLab · 行情工作台</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<a href="#main" class="skip-link">跳转到查询工作台</a>
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="brand" href="/" aria-label="观澜首页">
+      <img class="brand-mark" src="/favicon.svg" alt="" width="33" height="33">
+      <span class="brand-name">观澜 <small>StockLab</small></span>
+    </a>
+    <span class="demo-pill">模拟数据</span>
+  </div>
+</header>
+
+  <main id="main" tabindex="-1">
+    <header class="workspace-header">
+      <h1 class="page-heading">股票行情研究台</h1>
+      <form id="search-form" class="search-row" novalidate>
+        <label class="search-box" for="symbol">
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="sr-only">股票代码</span>
+          <input id="symbol" name="symbol" type="text" maxlength="24" autocomplete="off" spellcheck="false"
+                 placeholder="股票代码，如 600519 / AAPL" aria-describedby="search-help">
+        </label>
+        <span id="search-help" class="sr-only">支持标的列表内的股票，例如 600519 或 AAPL。</span>
+        <button class="primary" type="submit">查询标的</button>
+      </form>
+    </header>
+
+    <details id="watch-panel" class="watch-panel" open>
+      <summary>浏览演示标的</summary>
+      <div class="watch-content">
+        <div class="market-filter" role="group" aria-label="筛选演示市场">
+          <button type="button" class="selected" data-market="ALL" aria-pressed="true">全部</button>
+          <button type="button" data-market="CN" aria-pressed="false">A 股</button>
+          <button type="button" data-market="US" aria-pressed="false">美股</button>
+        </div>
+        <div id="watchlist" class="watchlist" aria-label="可查询的演示股票"><p class="watch-message">正在读取标的…</p></div>
+      </div>
+    </details>
+
+    <div class="workspace-toolbar">
+      <div class="query-bar">
+        <span class="window-label">观察窗口</span>
+        <div class="window-controls" role="group" aria-label="观察点数量">
+          <button type="button" data-points="20" aria-pressed="false">20 点</button>
+          <button type="button" data-points="60" class="selected" aria-pressed="true">60 点</button>
+          <button type="button" data-points="120" aria-pressed="false">120 点</button>
+        </div>
+      </div>
+      <div class="workspace-meta">
+        <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">正在连接数据服务…</p>
+      </div>
+    </div>
+
+    <section id="error-panel" class="error-panel" hidden>
+      <div><h2>查询失败</h2><p id="error-text"></p></div>
+      <button id="retry" class="secondary" type="button">重新查询</button>
+    </section>
+
+    <div id="pending" class="pending-panel" aria-hidden="true" hidden>
+      <div class="pending-heading"></div>
+      <div class="pending-chart"></div>
+    </div>
+    <section id="results" aria-label="股票查询结果" hidden>
+      <div class="analysis-grid">
+        <section class="market-card" aria-labelledby="stock-name">
+          <header class="stock-heading">
+            <div class="stock-identity">
+              <span id="stock-icon" class="stock-icon" aria-hidden="true"></span>
+              <div>
+                <div class="stock-title"><h2 id="stock-name"></h2><span id="stock-market" class="market-badge"></span></div>
+                <p id="stock-detail" class="stock-detail"></p>
+              </div>
+            </div>
+            <div class="quote-block">
+              <div class="quote-caption">最新收盘</div>
+              <div class="quote-value"><span id="price" class="price"></span><span id="currency" class="currency"></span></div>
+              <p id="change" class="quote-change"></p>
+            </div>
+          </header>
+          <section class="chart-card" aria-labelledby="chart-heading">
+            <div class="chart-toolbar">
+              <h3 id="chart-heading">价格与成交量</h3>
+              <div class="chart-types" role="group" aria-label="图表类型">
+                <button type="button" data-chart="line" class="selected" aria-pressed="true">走势</button>
+                <button type="button" data-chart="candle" aria-pressed="false">K 线</button>
+              </div>
+            </div>
+            <dl class="inspector" id="inspector" aria-label="当前查看的行情">
+              <div><dt>日期</dt><dd><time id="inspect-date"></time></dd></div>
+              <div class="inspect-open"><dt>开盘</dt><dd id="inspect-open"></dd></div>
+              <div><dt>最高</dt><dd id="inspect-high"></dd></div>
+              <div><dt>最低</dt><dd id="inspect-low"></dd></div>
+              <div class="inspect-close"><dt>收盘</dt><dd id="inspect-close"></dd></div>
+              <div><dt>成交量 · 万股</dt><dd id="inspect-volume"></dd></div>
+            </dl>
+            <div class="legend" aria-label="图例">
+              <span><i class="close-key"></i><span id="price-legend">收盘价</span></span>
+              <span><i class="ma5-key"></i>MA5</span>
+              <span><i class="ma20-key"></i>MA20</span>
+              <span class="volume-legend">
+                成交量
+                <span><i class="volume-key volume-key-up" aria-hidden="true"></i>收盘 ≥ 开盘</span>
+                <span><i class="volume-key volume-key-down" aria-hidden="true"></i>收盘 &lt; 开盘</span>
+              </span>
+              <span id="chart-help" class="chart-help">点击圆点固定该日读数</span>
+            </div>
+            <div id="chart" class="chart"></div>
+          </section>
+          <p id="point-announcement" class="sr-only" role="status"></p>
+        </section>
+
+        <section class="metrics" aria-labelledby="metrics-heading">
+          <h3 id="metrics-heading" class="sr-only">区间统计</h3>
+          <article class="metric">
+            <span>区间收益率</span>
+            <strong id="period-return"></strong>
+            <small id="return-caption"></small>
+          </article>
+          <article class="metric">
+            <span>年化波动率</span>
+            <strong id="volatility"></strong>
+          </article>
+          <article class="metric">
+            <span>最大回撤</span>
+            <strong id="drawdown"></strong>
+          </article>
+          <article class="metric">
+            <span>观察点</span>
+            <strong id="sample-count"></strong>
+            <small id="sample-caption"></small>
+          </article>
+        </section>
+      </div>
+
+      <section class="data-card" aria-labelledby="data-heading">
+        <div class="card-heading">
+          <h3 id="data-heading">行情明细</h3>
+          <div class="data-actions">
+            <button id="toggle-table" class="secondary" aria-expanded="false" aria-controls="table-wrap" type="button">展开数据表</button>
+            <button id="export" class="secondary export" type="button">导出 CSV</button>
+          </div>
+        </div>
+        <div id="table-wrap" class="table-wrap" role="region" aria-label="行情表格" tabindex="0" hidden>
+          <table>
+            <caption id="table-caption"></caption>
+            <thead><tr><th scope="col">模拟日期</th><th scope="col">开盘</th><th scope="col">最高</th><th scope="col">最低</th><th scope="col">收盘</th><th scope="col">成交量（股）</th></tr></thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+  </main>
+</body>
+</html>

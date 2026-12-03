@@ -1,0 +1,167 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Stock Lab · 阶段一股票查询 API",
+    "version": "1.0.0",
+    "description": "全部行情为确定性模拟数据，非实时或真实历史行情。固定快照 2026-12-01，日期仅排除周末，不对应交易所交易日历。所有收益率、波动率和回撤均为比例值（0.1 = 10%）。最大回撤为非负值。前端和后端通过同源 HTTP JSON 通信。请求 URL 最长 2048 字符；仅允许声明的查询参数，不允许重复参数。"
+  },
+  "servers": [{ "url": "/", "description": "当前部署的同源 API" }],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "检查后端存活与数据模式",
+        "responses": {
+          "200": { "description": "服务可用", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Health" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "405": { "$ref": "#/components/responses/MethodNotAllowed" }
+        }
+      }
+    },
+    "/api/symbols": {
+      "get": {
+        "operationId": "getSymbols",
+        "summary": "列出八个可查询的演示标的",
+        "responses": {
+          "200": {
+            "description": "支持列表",
+            "content": { "application/json": { "schema": {
+              "type": "object", "additionalProperties": false, "required": ["symbols"],
+              "properties": { "symbols": { "type": "array", "minItems": 8, "maxItems": 8, "items": { "$ref": "#/components/schemas/Instrument" } } }
+            } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "405": { "$ref": "#/components/responses/MethodNotAllowed" }
+        }
+      }
+    },
+    "/api/quote": {
+      "get": {
+        "operationId": "getQuote",
+        "summary": "查询模拟 OHLCV、均线及区间统计",
+        "description": "symbol 先去除首尾空白、转大写；语法须为六位数字或 1～5 位英文字母。白名单：600519、000001、300750、601318、AAPL、MSFT、NVDA、TSLA。语法合法但未收录返回 404。各窗口取同一 200 点序列的末段；均线只使用所选窗口，不读取窗口开始之前的记录。日涨跌始终使用固定序列最后两点。",
+        "parameters": [
+          {
+            "name": "symbol", "in": "query", "required": true,
+            "description": "股票代码，支持首尾空白与英文字母大小写归一化。最大原始长度 16。",
+            "schema": { "type": "string", "minLength": 1, "maxLength": 16 }, "example": "600519"
+          },
+          {
+            "name": "points", "in": "query", "required": false,
+            "description": "模拟工作日点数，只接受字符串 20、60、120，缺省 60；空值或重复参数为 400。",
+            "schema": { "type": "integer", "enum": [20, 60, 120], "default": 60 }, "example": 60
+          }
+        ],
+        "responses": {
+          "200": { "description": "查询成功", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QuoteResponse" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "405": { "$ref": "#/components/responses/MethodNotAllowed" }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "BadRequest": {
+        "description": "非法、缺失、空、重复、未知或过长的参数；请求 URL 超过长度上限。",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+      },
+      "NotFound": {
+        "description": "标的未收录（SYMBOL_NOT_FOUND），或 API 路径不存在（NOT_FOUND）。",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+      },
+      "MethodNotAllowed": {
+        "description": "只支持 GET；其他方法含 HEAD、OPTIONS 返回 405。HTTP HEAD 的线上响应体可由服务器依规范省略。",
+        "headers": { "Allow": { "description": "支持的方法", "schema": { "type": "string", "const": "GET" } } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
+      }
+    },
+    "schemas": {
+      "ApiError": {
+        "type": "object", "additionalProperties": false, "required": ["error"],
+        "properties": { "error": {
+          "type": "object", "additionalProperties": false, "required": ["code", "message"],
+          "properties": {
+            "code": { "type": "string", "enum": ["INVALID_REQUEST", "INVALID_PARAMETERS", "INVALID_SYMBOL", "INVALID_POINTS", "SYMBOL_NOT_FOUND", "NOT_FOUND", "METHOD_NOT_ALLOWED"] },
+            "message": { "type": "string", "minLength": 1 }
+          }
+        } }
+      },
+      "Health": {
+        "type": "object", "additionalProperties": false, "required": ["ok", "mode", "snapshot", "version"],
+        "properties": {
+          "ok": { "type": "boolean", "const": true }, "mode": { "type": "string", "const": "mock" },
+          "snapshot": { "type": "string", "format": "date", "const": "2026-12-01" },
+          "version": { "type": "string", "const": "1.0.0" }
+        }
+      },
+      "Instrument": {
+        "type": "object", "additionalProperties": false, "required": ["symbol", "name", "market", "currency", "sector"],
+        "properties": {
+          "symbol": { "type": "string", "enum": ["600519", "000001", "300750", "601318", "AAPL", "MSFT", "NVDA", "TSLA"] },
+          "name": { "type": "string" }, "market": { "type": "string", "enum": ["SSE", "SZSE", "NASDAQ"] },
+          "currency": { "type": "string", "enum": ["CNY", "USD"] }, "sector": { "type": "string" }
+        }
+      },
+      "SeriesPoint": {
+        "type": "object", "additionalProperties": false,
+        "required": ["date", "open", "high", "low", "close", "volume", "sma5", "sma20"],
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "open": { "type": "number", "exclusiveMinimum": 0 },
+          "high": { "type": "number", "exclusiveMinimum": 0 },
+          "low": { "type": "number", "exclusiveMinimum": 0 },
+          "close": { "type": "number", "exclusiveMinimum": 0 },
+          "volume": { "type": "integer", "minimum": 0, "description": "模拟成交量，单位股" },
+          "sma5": { "type": ["number", "null"], "description": "所选窗口内五点收盘价均值，不足五点为 null" },
+          "sma20": { "type": ["number", "null"], "description": "所选窗口内二十点收盘价均值，不足二十点为 null" }
+        }
+      },
+      "QuoteResponse": {
+        "type": "object", "additionalProperties": false,
+        "required": ["symbol", "name", "market", "currency", "sector", "meta", "quote", "metrics", "series"],
+        "properties": {
+          "symbol": { "type": "string" }, "name": { "type": "string" },
+          "market": { "type": "string", "enum": ["SSE", "SZSE", "NASDAQ"] },
+          "currency": { "type": "string", "enum": ["CNY", "USD"] }, "sector": { "type": "string" },
+          "meta": {
+            "type": "object", "additionalProperties": false,
+            "required": ["mode", "snapshot", "calendar", "source", "points", "returnsCount"],
+            "properties": {
+              "mode": { "type": "string", "const": "mock" },
+              "snapshot": { "type": "string", "format": "date", "const": "2026-12-01" },
+              "calendar": { "type": "string", "const": "模拟工作日，非交易日历" },
+              "source": { "type": "string", "const": "确定性模拟数据，非实时行情" },
+              "points": { "type": "integer", "enum": [20, 60, 120] },
+              "returnsCount": { "type": "integer", "enum": [19, 59, 119], "description": "points - 1" }
+            }
+          },
+          "quote": {
+            "type": "object", "additionalProperties": false,
+            "required": ["price", "change", "changePercent", "open", "high", "low", "volume"],
+            "properties": {
+              "price": { "type": "number", "exclusiveMinimum": 0, "description": "快照最后一点的收盘价，使用标的货币" },
+              "change": { "type": "number", "description": "最后一点收盘价减上一点收盘价，使用标的货币" },
+              "changePercent": { "type": "number", "description": "最后一点相对上一点的简单收益率，比例值" },
+              "open": { "type": "number", "exclusiveMinimum": 0 },
+              "high": { "type": "number", "exclusiveMinimum": 0 },
+              "low": { "type": "number", "exclusiveMinimum": 0 },
+              "volume": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "metrics": {
+            "type": "object", "additionalProperties": false,
+            "required": ["periodReturn", "annualizedVolatility", "maxDrawdown"],
+            "properties": {
+              "periodReturn": { "type": "number", "description": "所选区间末收盘价/首收盘价 - 1" },
+              "annualizedVolatility": { "type": "number", "minimum": 0, "description": "所选区间相邻收盘价简单收益率的样本标准差 × sqrt(252)，年化 252 为展示假设" },
+              "maxDrawdown": { "type": "number", "minimum": 0, "exclusiveMaximum": 1, "description": "max(1 - 当前收盘价/截至当前的区间收盘峰值)，非负比例值" }
+            }
+          },
+          "series": { "type": "array", "minItems": 20, "maxItems": 120, "items": { "$ref": "#/components/schemas/SeriesPoint" } }
+        }
+      }
+    }
+  }
+}
