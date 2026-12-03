@@ -1,5 +1,7 @@
 # 观澜 StockLab
 
+[在线体验 · 宁德时代 60 点](https://nlp-stocklab.pages.dev/?symbol=300750&points=60)
+
 自然语言处理课程大作业阶段一：输入股票代码，通过真实 HTTP 请求访问后端，在前端查看行情图表、基础统计和数据表。
 
 **数据声明：本项目使用后端生成的确定性模拟数据（Mock），不是真实行情，不构成预测或投资建议。** 固定快照日期为 2026-12-01；日期仅跳过周末，未接入交易所节假日日历。真实企业名称用于代码查询演示，模拟价格与真实证券价格无对应关系。
@@ -83,9 +85,11 @@ npm run build
 
 2026-12-02实测75项测试全部通过，无跳过；包括49项后端/指标、20项请求客户端、6项真实HTTP/构建Worker检查。构建生成 `dist/server/index.js`，供支持标准 Fetch Worker 的部署环境使用。研究依据、两轮审查与设计取舍见 [研究与审查记录](docs/research-and-review.md)，实际执行证据见 [验证记录](docs/verification.md)，交付检查见 [验收清单](docs/acceptance.md)。
 
-## 部署到 Cloudflare Workers
+## 部署到 Cloudflare
 
-使用 Node.js 22 或更新版本，在项目根目录执行下列命令。请在浏览器中完成 Cloudflare 登录授权。
+在线演示通过 Cloudflare Pages 发布。上传包将 `npm run build` 生成的 `dist/server/index.js` 放在根目录并命名为 `_worker.js`，由它提供页面和行情 API。
+
+仓库也支持 Cloudflare Workers。使用 Node.js 22 或更新版本，在项目根目录执行下列命令，并在浏览器中完成 Cloudflare 登录授权。
 
 ```powershell
 npx wrangler login
@@ -101,7 +105,7 @@ npx wrangler deploy
 | 可运行项目源码 | 本目录 |
 | 一页课程报告 | 随本地课程提交包提供，按课程平台要求填写姓名和学号后单独提交 |
 | 代码仓库链接 | [vjkyhkfv/NLP-StockLab](https://github.com/vjkyhkfv/NLP-StockLab) |
-| 部署在线链接 | Cloudflare 部署完成并验证后补充 |
+| 部署在线链接 | [nlp-stocklab.pages.dev](https://nlp-stocklab.pages.dev/) |
 
 提交前在未登录的浏览器里打开正式网址，并查询一个股票代码，确认老师可以体验完整流程。
 
