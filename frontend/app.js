@@ -75,7 +75,7 @@ function renderQuoteStatus({ symbol, meta }) {
   sourceLink.textContent = source + ' ↗';
   sourceLink.hidden = false;
   $('status').className = 'status success';
-  const deliveryLabel = delivery === 'archive' ? '本地存档' : delivery === 'cached' ? '上次获取' : '已收盘';
+  const deliveryLabel = delivery === 'archive' ? '日线存档' : delivery === 'cached' ? '上次获取' : '已收盘';
   text('status', `${snapshot} · ${deliveryLabel} · ${priceBasis(meta)}`);
 
   const notices = [];

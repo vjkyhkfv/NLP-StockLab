@@ -228,7 +228,7 @@ test('offline archive retains original provenance and stays behind available liv
 test('health and symbols satisfy their contract; responses forbid caching and MIME sniffing', async () => {
   const health = await request('/api/health');
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { ok: true, mode: 'market', version: '2.1.0' });
+  assert.deepEqual(await health.json(), { ok: true, mode: 'market', version: '2.1.1' });
   assert.equal(health.headers.get('cache-control'), 'no-store');
   assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
   assert.match(health.headers.get('content-type'), /application\/json/);

@@ -25,7 +25,7 @@ $env:PORT = "8788"
 npm start
 ```
 
-前端和 API 同源。本地服务优先联网查询。上游不可达时，使用本次运行中保存的行情或随包的真实日线存档。随包数据在 2026-12-10 14:56:36（北京时间）从东方财富获取，涵盖 8 个标的各 120 个交易日，最后交易日为 2026-12-09。存档可用于离线复核界面与统计结果。
+前端和 API 同源。本地服务和 Pages Worker 都优先联网查询。上游不可达时，使用本次运行中保存的行情或随包的真实日线存档。随包数据在 2026-12-10 14:56:36（北京时间）从东方财富获取，涵盖 8 个标的各 120 个交易日，最后交易日为 2026-12-09。存档可用于离线复核界面与统计结果。
 
 如果网络已配置 HTTP 代理，可使用 Node.js 24 的标准代理支持：
 
@@ -93,11 +93,11 @@ npm test
 npm run build
 ```
 
-2026-12-10 实测 78 项行情自动测试和 8 项资讯测试通过。用正常联网、默认无代理和禁用两家行情源三种本机条件核对 72 次窗口查询，并在浏览器验证来源切换、滞后提醒及存档 CSV。构建生成 `dist/server/index.js`。详见 [验证记录](docs/verification.md)。
+2026-12-10 实测 79 项行情自动测试和 8 项资讯测试通过。用正常联网、默认无代理和禁用两家行情源三种本机条件核对 72 次窗口查询，并在浏览器验证来源切换、滞后提醒及存档 CSV。构建生成 `dist/server/index.js`。2.1.1 另在该 Worker 构建上验证两家行情源同时不可用时的 24 个窗口。详见 [验证记录](docs/verification.md)。
 
 ## 部署到 Cloudflare
 
-Cloudflare Pages 上传包将 `npm run build` 生成的 `dist/server/index.js` 放在根目录并命名为 `_worker.js`，由它提供行情页面和行情 API。A 股资讯独立使用 [FastAPI 服务](intel/README.md)。发布后查看 `/api/health`，市场数据版为 `mode: "market"`、`version: "2.1.0"`。本地服务加载随包日线存档。Pages Worker 按其在线请求结果提供行情。
+Cloudflare Pages 上传包将 `npm run build` 生成的 `dist/server/index.js` 放在根目录并命名为 `_worker.js`，由它提供行情页面和行情 API。A 股资讯独立使用 [FastAPI 服务](intel/README.md)。发布后查看 `/api/health`，市场数据版为 `mode: "market"`、`version: "2.1.1"`。Worker 随构建携带真实日线存档，两个来源不可用时返回存档身份和交易日期。
 
 仓库也支持 Cloudflare Workers。使用 Node.js 22 或更新版本，在项目根目录执行下列命令，并在浏览器中完成 Cloudflare 登录授权。
 

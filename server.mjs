@@ -3,13 +3,11 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {handleApi} from './backend/api.mjs';
 import {createQuoteProvider} from './backend/provider.mjs';
+import {decodeMarketSnapshot} from './backend/market-snapshot.mjs';
 import {secureResponse, assetTypes} from './shared/http.mjs';
 
 const archive = JSON.parse(await readFile(new URL('./backend/market-snapshot.json', import.meta.url), 'utf8'));
-const savedHistories = Object.fromEntries(Object.entries(archive.symbols).map(([symbol, { rows, ...source }]) => [symbol, {
-  ...source, retrievedAt: archive.capturedAt,
-  rows: rows.map(([date, open, high, low, close, volume]) => ({ date, open, high, low, close, volume })),
-}]));
+const savedHistories = decodeMarketSnapshot(archive);
 const loadQuote = createQuoteProvider(undefined, undefined, { savedHistories });
 
 const port=Number(process.env.PORT||8787);

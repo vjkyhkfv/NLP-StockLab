@@ -6,6 +6,7 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
 import { fixtureResponse, installMarketFixture } from './support/market-fixture.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -117,6 +118,30 @@ test('Worker concurrent requests use separate upstream fetches until data is cac
     assert.ok(results.every(response => response.status === 200));
     assert.equal((await request(120)).status, 200);
     assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('built Worker serves the exact saved market records when both providers fail', async () => {
+  const snapshot = JSON.parse(await readFile(new URL('../backend/market-snapshot.json', import.meta.url), 'utf8'));
+  const original = globalThis.fetch;
+  const offlineWorker = (await import(new URL('../dist/server/index.js?offline-test', import.meta.url))).default;
+  globalThis.fetch = async () => { throw new TypeError('Test source outage'); };
+  try {
+    for (const [symbol, saved] of Object.entries(snapshot.symbols)) {
+      for (const points of [20, 60, 120]) {
+        const res = await offlineWorker.fetch(new Request('https://worker.example/api/quote?symbol=' + symbol + '&points=' + points));
+        assert.equal(res.status, 200);
+        const quote = await res.json();
+        assert.equal(quote.meta.delivery, 'archive');
+        assert.equal(quote.meta.source, saved.source);
+        assert.equal(quote.meta.sourceUrl, saved.sourceUrl);
+        assert.equal(quote.meta.retrievedAt, snapshot.capturedAt);
+        assert.equal(quote.meta.snapshot, saved.rows.at(-1)[0]);
+        assert.deepEqual(quote.series.map(row => snapshot.fields.map(field => row[field])), saved.rows.slice(-points));
+      }
+    }
   } finally {
     globalThis.fetch = original;
   }

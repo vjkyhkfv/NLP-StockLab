@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Stock Lab · 阶段一股票查询 API",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "description": "历史日线来自东方财富或 Yahoo Finance。每次响应保留单一来源、复权口径和最后交易日期。所有收益率、波动率和回撤均为比例值（0.1 = 10%）。最大回撤为非负值。前端和后端通过同源 HTTP JSON 通信。请求 URL 最长 2048 字符；仅允许声明的查询参数，不允许重复参数。"
   },
   "servers": [{ "url": "/", "description": "当前部署的同源 API" }],
@@ -98,7 +98,7 @@
         "type": "object", "additionalProperties": false, "required": ["ok", "mode", "version"],
         "properties": {
           "ok": { "type": "boolean", "const": true }, "mode": { "type": "string", "const": "market" },
-          "version": { "type": "string", "const": "2.1.0" }
+          "version": { "type": "string", "const": "2.1.1" }
         }
       },
       "Instrument": {
