@@ -32,7 +32,11 @@ test('SMA hand calculation and insufficient-window nulls', () => {
 
 let upstreamCalls = 0;
 const clock = () => Date.parse('2026-12-10T06:00:00Z'); // Both today's sessions are still ineligible.
-const loadQuote = createQuoteProvider(async url => { upstreamCalls++; return fixtureResponse(url); }, clock);
+const loadQuote = createQuoteProvider(async (url, options) => {
+  assert.equal(options.redirect, 'manual');
+  upstreamCalls++;
+  return fixtureResponse(url);
+}, clock);
 
 for (const { symbol, currency, market } of SYMBOLS) {
   test(symbol + ': all windows preserve source trading dates, pricing, units and computed metrics', async () => {

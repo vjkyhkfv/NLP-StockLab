@@ -122,7 +122,7 @@ async function sourceJson(fetcher, url, timeout) {
   const response = await fetcher(url, {
     headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(timeout),
-    redirect: 'error',
+    redirect: 'manual',
   });
   if (!response.ok) throw new Error('Upstream HTTP ' + response.status);
   return response.json();
