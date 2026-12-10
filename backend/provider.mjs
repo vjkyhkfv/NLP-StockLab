@@ -1,4 +1,5 @@
 import { calculateMetrics, simpleMovingAverage } from './metrics.mjs';
+import { marketFreshness, marketQuoteWindow, marketTimeZone } from './market-calendar.mjs';
 
 export const SUPPORTED_POINTS = Object.freeze([20, 60, 120]);
 const DEFINITIONS = [
@@ -20,23 +21,8 @@ const KLINE_URL = 'https://push2his.eastmoney.com/api/qt/stock/kline/get';
 const YAHOO_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/';
 const CACHE_MS = 60_000;
 const ROW_LIMIT = 121; // 120 display rows plus room for a provider's active session.
-const SESSION = {
-  CNY: { timeZone: 'Asia/Shanghai', settledTime: '15:15' },
-  USD: { timeZone: 'America/New_York', settledTime: '16:20' },
-};
-const SESSION_CLOCKS = Object.fromEntries(Object.entries(SESSION).map(([currency, { timeZone }]) =>
-  [currency, new Intl.DateTimeFormat('sv-SE', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  })]));
 
 export function listSymbols() { return SYMBOLS.map((entry) => ({ ...entry })); }
-
-function eligibleDate(currency, timestamp) {
-  const parts = Object.fromEntries(SESSION_CLOCKS[currency].formatToParts(timestamp).map(({ type, value }) => [type, value]));
-  const today = [parts.year, parts.month, parts.day].join('-');
-  if (parts.hour + ':' + parts.minute >= SESSION[currency].settledTime) return today;
-  return new Date(Date.parse(today + 'T00:00:00Z') - 86_400_000).toISOString().slice(0, 10);
-}
 
 function eastmoneyPage(instrument) {
   const { symbol, market, currency } = instrument;
@@ -87,12 +73,12 @@ function yahooRows(body, instrument, symbol, end) {
   const quotes = result?.indicators?.quote?.[0];
   const timestamps = result?.timestamp;
   if (result?.meta?.symbol !== symbol || result.meta.currency !== instrument.currency ||
-      result.meta.exchangeTimezoneName !== SESSION[instrument.currency].timeZone ||
+      result.meta.exchangeTimezoneName !== marketTimeZone(instrument.currency) ||
       !quotes || !Array.isArray(timestamps) || timestamps.length > 300) {
     throw new Error('Unexpected quote history.');
   }
   const dateFormat = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: SESSION[instrument.currency].timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: marketTimeZone(instrument.currency), year: 'numeric', month: '2-digit', day: '2-digit',
   });
   const byDate = new Map();
   for (const [index, time] of timestamps.entries()) {
@@ -135,11 +121,30 @@ export class QuoteHistoryError extends Error {
   }
 }
 
-export function createQuoteProvider(fetcher = (url, options) => globalThis.fetch(url, options), now = Date.now, { shareInFlight = true } = {}) {
+function fittingHistory(history, end) {
+  if (!history || history.rows[0].date > end) return null;
+  if (history.rows.at(-1).date <= end) return history;
+  return { ...history, rows: history.rows.filter(row => row.date <= end) };
+}
+
+function preferHistory(current, alternative, points) {
+  if (!alternative) return current;
+  if (!current) return alternative;
+  const currentFits = current.history.rows.length >= points;
+  const alternativeFits = alternative.history.rows.length >= points;
+  if (currentFits !== alternativeFits) return alternativeFits ? alternative : current;
+  return alternative.history.rows.at(-1).date > current.history.rows.at(-1).date ? alternative : current;
+}
+
+export function createQuoteProvider(fetcher = (url, options) => globalThis.fetch(url, options), now = Date.now, {
+  shareInFlight = true,
+  savedHistories = {},
+} = {}) {
   const cache = new Map();
   const pending = new Map();
 
-  async function fetchHistory(instrument, sourceMarket, end) {
+  async function fetchHistory(instrument, sourceMarket, window) {
+    const { end } = window;
     const url = new URL(KLINE_URL);
     url.search = new URLSearchParams({
       secid: sourceMarket + '.' + instrument.symbol,
@@ -151,30 +156,34 @@ export function createQuoteProvider(fetcher = (url, options) => globalThis.fetch
       lmt: String(ROW_LIMIT),
       ut: 'fa5fd1943c7b386f172d6893dbfba10b',
     });
-    let history;
+    let primary = null;
     try {
       const payload = await sourceJson(fetcher, url, 3300);
-      history = {
+      primary = {
         rows: eastmoneyRows(payload, instrument, sourceMarket, end),
         source: '东方财富', sourceUrl: eastmoneyPage(instrument), adjustment: 'unadjusted',
+        retrievedAt: new Date(now()).toISOString(),
       };
-    } catch {
-      const symbol = yahooSymbol(instrument);
-      try {
-        const fallbackUrl = new URL(YAHOO_URL + symbol);
-        fallbackUrl.search = 'range=1y&interval=1d';
-        const payload = await sourceJson(fetcher, fallbackUrl, 3300);
-        history = {
-          rows: yahooRows(payload, instrument, symbol, end),
-          source: 'Yahoo Finance', sourceUrl: 'https://finance.yahoo.com/quote/' + symbol + '/history/',
-          adjustment: 'split_adjusted',
-        };
-      } catch {
-        throw new QuoteHistoryError('QUOTE_SOURCE_UNAVAILABLE', '行情来源暂不可用，请稍后重试。');
+      if (primary.rows.length >= 120 && marketFreshness(primary.rows.at(-1).date, window) !== 'delayed') {
+        return primary;
       }
-    }
-    cache.set(instrument.symbol, { end, history, expires: now() + CACHE_MS });
-    return history;
+    } catch { /* Continue with the second market source. */ }
+
+    const symbol = yahooSymbol(instrument);
+    try {
+      const fallbackUrl = new URL(YAHOO_URL + symbol);
+      fallbackUrl.search = 'range=1y&interval=1d';
+      const payload = await sourceJson(fetcher, fallbackUrl, 3300);
+      const secondary = {
+        rows: yahooRows(payload, instrument, symbol, end),
+        source: 'Yahoo Finance', sourceUrl: 'https://finance.yahoo.com/quote/' + symbol + '/history/',
+        adjustment: 'split_adjusted', retrievedAt: new Date(now()).toISOString(),
+      };
+      if (!primary || primary.rows.at(-1).date < secondary.rows.at(-1).date ||
+          (primary.rows.length < 120 && secondary.rows.length >= 120 &&
+            secondary.rows.at(-1).date >= primary.rows.at(-1).date)) return secondary;
+    } catch { /* Preserve any usable rows from the primary source. */ }
+    return primary;
   }
 
   return async function getQuote(symbol, points = 60) {
@@ -183,22 +192,38 @@ export function createQuoteProvider(fetcher = (url, options) => globalThis.fetch
     if (!SUPPORTED_POINTS.includes(points)) throw new RangeError('Unsupported interval.');
     const { instrument, sourceMarket } = definition;
     const requestedAt = now();
-    const end = eligibleDate(instrument.currency, requestedAt);
+    const window = marketQuoteWindow(instrument.currency, requestedAt);
     const cached = cache.get(symbol);
     let history;
-    if (cached?.end === end && cached.expires > requestedAt) {
+    if (cached?.end === window.end && cached.expires > requestedAt) {
       history = cached.history;
-    } else if (!shareInFlight) {
-      history = await fetchHistory(instrument, sourceMarket, end);
     } else {
-      const key = symbol + ':' + end;
-      if (!pending.has(key)) {
-        const refresh = fetchHistory(instrument, sourceMarket, end).finally(() => pending.delete(key));
-        pending.set(key, refresh);
+      if (!shareInFlight) {
+        history = await fetchHistory(instrument, sourceMarket, window);
+      } else {
+        const key = symbol + ':' + window.end;
+        if (!pending.has(key)) {
+          const refresh = fetchHistory(instrument, sourceMarket, window).finally(() => pending.delete(key));
+          pending.set(key, refresh);
+        }
+        history = await pending.get(key);
       }
-      history = await pending.get(key);
+      const saved = cache.get(symbol)?.lastGood;
+      const best = preferHistory(history && { history }, saved && { history: saved }, 120)?.history;
+      if (history || best || Object.hasOwn(savedHistories, symbol)) {
+        cache.set(symbol, { end: window.end, history, expires: now() + CACHE_MS, lastGood: best });
+      }
     }
-    const { rows, ...provenance } = history;
+
+    let result = history && { history, delivery: 'online' };
+    const recent = fittingHistory(cache.get(symbol)?.lastGood, window.end);
+    if (recent && recent !== history) {
+      result = preferHistory(result, { history: recent, delivery: 'cached' }, points);
+    }
+    const archive = fittingHistory(Object.hasOwn(savedHistories, symbol) ? savedHistories[symbol] : null, window.end);
+    if (archive) result = preferHistory(result, { history: archive, delivery: 'archive' }, points);
+    if (!result) throw new QuoteHistoryError('QUOTE_SOURCE_UNAVAILABLE', '行情来源暂不可用，请稍后重试。');
+    const { rows, ...provenance } = result.history;
     if (rows.length < points) {
       throw new QuoteHistoryError('INSUFFICIENT_HISTORY', '该标的的已收盘日线不足 ' + points + ' 个交易日。');
     }
@@ -213,7 +238,8 @@ export function createQuoteProvider(fetcher = (url, options) => globalThis.fetch
       ...instrument,
       meta: {
         mode: 'market', snapshot: last.date, calendar: CALENDAR,
-        ...provenance,
+        ...provenance, delivery: result.delivery, expectedDate: window.expectedDate,
+        freshness: marketFreshness(last.date, window),
         points, returnsCount: points - 1,
       },
       quote: {

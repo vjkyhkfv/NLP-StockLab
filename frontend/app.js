@@ -12,6 +12,7 @@ const state = {
   querySequence: 0,
 };
 const watchButtons = new Map();
+const lastPricing = new Map();
 const client = new QuoteClient();
 const narrowWorkspace = matchMedia('(max-width: 760px)');
 const watchPanel = $('watch-panel');
@@ -23,6 +24,8 @@ const fmt = (v, digits=2) => new Intl.NumberFormat('zh-CN',{minimumFractionDigit
 const pct = (v, signed=false) => `${signed && v >= 0 ? '+' : ''}${fmt(v*100)}%`;
 const text = (id,value) => { $(id).textContent = value; };
 const priceBasis = ({ adjustment }) => adjustment === 'unadjusted' ? '不复权' : '拆股调整';
+const closingLabel = ({ delivery, freshness }) =>
+  delivery !== 'online' ? '存档收盘' : freshness === 'current' ? '最新收盘' : '来源收盘';
 function selectButtons(selector, selected, attribute) {
   document.querySelectorAll(selector).forEach(button => {
     const active = button.dataset[attribute] === String(selected);
@@ -65,6 +68,35 @@ function renderWatchlist(symbols) {
   updateWatchlist();
 }
 function updateWindowButtons() { selectButtons('[data-points]',state.points,'points'); }
+function renderQuoteStatus({ symbol, meta }) {
+  const { snapshot, source, sourceUrl, adjustment, delivery, freshness, expectedDate } = meta;
+  const sourceLink = $('quote-source');
+  sourceLink.href = sourceUrl;
+  sourceLink.textContent = source + ' ↗';
+  sourceLink.hidden = false;
+  $('status').className = 'status success';
+  const deliveryLabel = delivery === 'archive' ? '本地存档' : delivery === 'cached' ? '上次获取' : '已收盘';
+  text('status', `${snapshot} · ${deliveryLabel} · ${priceBasis(meta)}`);
+
+  const notices = [];
+  if (delivery !== 'online') notices.push('暂未取得可用的新行情，当前展示已保存的真实日线。');
+  if (freshness === 'delayed') notices.push(expectedDate
+    ? `行情未更新至预期交易日 ${expectedDate}，也可能是标的当天无成交。`
+    : '行情日期较早，需核对最新交易日。');
+  if (freshness === 'unknown') notices.push('当前交易日历未核实，无法确认行情是否最新。');
+  const previous = lastPricing.get(symbol);
+  if (previous && (previous.source !== source || previous.adjustment !== adjustment)) {
+    notices.push(`数据来源已从 ${previous.source} 切换到 ${source}，价格、成交量及指标可能变化。`);
+  } else if (!previous && delivery === 'online' && source === 'Yahoo Finance') {
+    notices.push('当前使用备用来源 Yahoo Finance，价格和成交量按该来源口径展示。');
+  }
+  lastPricing.set(symbol, { source, adjustment });
+  const panel = $('quote-notice');
+  panel.classList.toggle('source-change', delivery === 'online' && freshness === 'current');
+  panel.textContent = notices.join(' ');
+  panel.hidden = !notices.length;
+}
+
 async function query(symbol = state.symbol, {updateInput = true} = {}) {
   const sequence=++state.querySequence;
   const clean = String(symbol).trim().toUpperCase();
@@ -76,6 +108,7 @@ async function query(symbol = state.symbol, {updateInput = true} = {}) {
   $('status').className='status loading';
   text('status','正在查询行情…');
   $('quote-source').hidden = true;
+  $('quote-notice').hidden = true;
   updateWatchlist();
   const points = state.points;
   try {
@@ -87,12 +120,7 @@ async function query(symbol = state.symbol, {updateInput = true} = {}) {
     url.searchParams.set('symbol', data.symbol);
     url.searchParams.set('points', String(data.meta.points));
     history.replaceState(null, '', url);
-    $('status').className='status success';
-    text('status', `截至 ${data.meta.snapshot} 收盘 · ${priceBasis(data.meta)}`);
-    const source = $('quote-source');
-    source.href = data.meta.sourceUrl;
-    source.textContent = `${data.meta.source} ↗`;
-    source.hidden = false;
+    renderQuoteStatus(data);
   } catch(error) {
     if (sequence !== state.querySequence) return;
     state.data = null;
@@ -110,6 +138,7 @@ function renderResult() {
   const d=state.data, m=d.metrics;
   text('stock-name',d.name); text('stock-icon',d.currency==='CNY'?d.name.slice(0,1):d.symbol.slice(0,2));
   text('stock-market',d.market); text('stock-detail',`${d.symbol} · ${d.sector}`);
+  text('quote-caption', closingLabel(d.meta));
   text('price',fmt(d.quote.price)); text('currency',d.currency);
   text('change',`${d.quote.change>=0?'+':''}${fmt(d.quote.change)} (${pct(d.quote.changePercent,true)})`);
   const changeComment = document.createElement('span');
@@ -274,7 +303,7 @@ function drawChart() {
   svg.append(
     svgNode('line', {x1: plotRight + 2, x2: tagX, y1: lastY, y2: lastY, stroke: chartColors.price}),
     svgNode('rect', {x: tagX, y: tagY, width: tagWidth, height: tagHeight, rx: 5, fill: chartColors.price}),
-    svgNode('text', {x: tagCenter, y: tagY + 13, 'text-anchor': 'middle', class: 'last-price-caption'}, '最新收盘'),
+    svgNode('text', {x: tagCenter, y: tagY + 13, 'text-anchor': 'middle', class: 'last-price-caption'}, closingLabel(state.data.meta)),
     svgNode('text', {x: tagCenter, y: tagY + 28, 'text-anchor': 'middle', class: 'last-price-label'}, fmt(last.close)),
   );
   const crosshair = svgNode('line', {y1: top, y2: volumeBottom, class: 'point-guide', stroke: '#70829c', 'stroke-width': 1, 'stroke-dasharray': '3 4', visibility: 'hidden'});
@@ -329,8 +358,8 @@ function exportCSV() {
   const d=state.data;if(!d)return;
   const fields = ['date', 'open', 'high', 'low', 'close', 'volume', 'sma5', 'sma20'];
   const rows = [
-    ['data_mode', 'source', 'source_url', 'adjustment', 'as_of', 'symbol', 'currency', ...fields],
-    ...d.series.map(p => [d.meta.mode, d.meta.source, d.meta.sourceUrl, d.meta.adjustment, d.meta.snapshot, d.symbol, d.currency, ...fields.map(k => p[k] ?? '')]),
+    ['data_mode', 'source', 'source_url', 'adjustment', 'delivery', 'freshness', 'retrieved_at', 'expected_trade_date', 'as_of', 'symbol', 'currency', ...fields],
+    ...d.series.map(p => [d.meta.mode, d.meta.source, d.meta.sourceUrl, d.meta.adjustment, d.meta.delivery, d.meta.freshness, d.meta.retrievedAt, d.meta.expectedDate ?? '', d.meta.snapshot, d.symbol, d.currency, ...fields.map(k => p[k] ?? '')]),
   ];
   const csv=rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));

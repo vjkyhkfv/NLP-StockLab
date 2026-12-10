@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { calculateMetrics, simpleMovingAverage } from '../backend/metrics.mjs';
 import { createQuoteProvider, listSymbols, SYMBOLS } from '../backend/provider.mjs';
 import { handleApi } from '../backend/api.mjs';
+import { marketFreshness, marketQuoteWindow } from '../backend/market-calendar.mjs';
 import { fixtureResponse, fixtureRows } from './support/market-fixture.mjs';
 
 const approximate = (actual, expected, tolerance = 1e-10) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} differs from ${expected}`);
@@ -50,7 +51,9 @@ for (const { symbol, currency, market } of SYMBOLS) {
       assert.equal(data.symbol, symbol);
       assert.deepEqual(data.meta, {
         mode: 'market', snapshot: '2026-12-09', calendar: '交易所日线',
-        source: '东方财富', sourceUrl: data.meta.sourceUrl, adjustment: 'unadjusted', points, returnsCount: points - 1,
+        source: '东方财富', sourceUrl: data.meta.sourceUrl, adjustment: 'unadjusted',
+        delivery: 'online', retrievedAt: '2026-12-10T06:00:00.000Z', freshness: 'current', expectedDate: '2026-12-09',
+        points, returnsCount: points - 1,
       });
       assert.match(data.meta.sourceUrl, /^https:\/\/quote\.eastmoney\.com\//);
       const expected = full.slice(-points).map(record => {
@@ -164,10 +167,68 @@ test('a short history cannot fabricate observations to fill the requested window
   await assert.rejects(getShort('AAPL', 20), { code: 'INSUFFICIENT_HISTORY' });
 });
 
+test('exchange holidays and early Nasdaq closes determine the expected last settled session', () => {
+  const view = (currency, iso) => marketQuoteWindow(currency, Date.parse(iso));
+  assert.deepEqual(view('CNY', '2026-10-07T08:30:00Z'), { end: '2026-09-30', expectedDate: '2026-09-30' });
+  assert.equal(view('USD', '2026-11-27T18:19:00Z').expectedDate, '2026-11-25');
+  assert.equal(view('USD', '2026-11-27T18:20:00Z').expectedDate, '2026-11-27');
+  assert.equal(view('USD', '2026-12-24T18:20:00Z').expectedDate, '2026-12-24');
+  assert.equal(view('USD', '2027-11-26T18:20:00Z').expectedDate, '2027-11-26');
+  const unknown = view('CNY', '2027-02-01T08:00:00Z');
+  assert.deepEqual(unknown, { end: '2027-02-01', expectedDate: null });
+  assert.equal(marketFreshness('2027-01-29', unknown), 'unknown');
+  assert.equal(marketFreshness('2026-12-09', unknown), 'delayed');
+});
+
+test('outdated upstream is labeled and a recent successful lookup survives a later upstream outage', async () => {
+  let available = true;
+  let now = clock();
+  const provider = createQuoteProvider(async url => {
+    if (!available || url.hostname !== 'push2his.eastmoney.com') return new Response(null, { status: 503 });
+    return Response.json({ rc: 0, data: { code: 'AAPL', market: 105, klines: fixtureRows('20260921', 121) } });
+  }, () => now);
+  const old = await provider('AAPL', 20);
+  assert.equal(old.meta.freshness, 'delayed');
+  assert.equal(old.meta.expectedDate, '2026-12-09');
+  assert.equal(old.meta.delivery, 'online');
+  available = false;
+  now += 60_001;
+  const cached = await provider('AAPL', 60);
+  assert.equal(cached.meta.delivery, 'cached');
+  assert.equal(cached.meta.retrievedAt, old.meta.retrievedAt);
+  assert.deepEqual(cached.quote, old.quote);
+});
+
+test('offline archive retains original provenance and stays behind available live data', async () => {
+  let available = false;
+  let now = clock();
+  const saved = {
+    retrievedAt: '2026-12-09T22:00:00Z', source: '东方财富',
+    sourceUrl: 'https://quote.eastmoney.com/us/AAPL.html', adjustment: 'unadjusted',
+    rows: fixtureRows('20261209', 120).map(record => {
+      const [date, ...fields] = record.split(',');
+      const [open, close, high, low, volume] = fields.map(Number);
+      return { date, open, high, low, close, volume };
+    }),
+  };
+  const provider = createQuoteProvider(async url =>
+    available ? fixtureResponse(url) : new Response(null, { status: 503 }),
+  () => now, { savedHistories: { AAPL: saved } });
+  const archived = await provider('AAPL', 120);
+  assert.equal(archived.meta.delivery, 'archive');
+  assert.equal(archived.meta.retrievedAt, saved.retrievedAt);
+  assert.equal(archived.meta.sourceUrl, saved.sourceUrl);
+  assert.equal(archived.quote.price, saved.rows.at(-1).close);
+  assert.equal(archived.series.length, 120);
+  now += 60_001;
+  available = true;
+  assert.equal((await provider('AAPL', 120)).meta.delivery, 'online');
+});
+
 test('health and symbols satisfy their contract; responses forbid caching and MIME sniffing', async () => {
   const health = await request('/api/health');
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { ok: true, mode: 'market', version: '2.0.0' });
+  assert.deepEqual(await health.json(), { ok: true, mode: 'market', version: '2.1.0' });
   assert.equal(health.headers.get('cache-control'), 'no-store');
   assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
   assert.match(health.headers.get('content-type'), /application\/json/);

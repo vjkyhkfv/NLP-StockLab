@@ -23,7 +23,7 @@ export async function handleApi(request, loadQuote = getQuote) {
       return fail(400, 'INVALID_PARAMETERS', '查询参数未知、重复或过长。');
     }
   }
-  if (url.pathname === '/api/health') return json({ ok: true, mode: 'market', version: '2.0.0' });
+  if (url.pathname === '/api/health') return json({ ok: true, mode: 'market', version: '2.1.0' });
   if (url.pathname === '/api/symbols') return json({ symbols: listSymbols() });
   const rawSymbol = url.searchParams.get('symbol');
   const symbol = rawSymbol?.trim().toUpperCase() ?? '';

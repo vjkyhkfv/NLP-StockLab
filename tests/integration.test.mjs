@@ -50,6 +50,15 @@ after(async () => {
   if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
 });
 
+function comparePayloads(local, workerData) {
+  for (const payload of [local, workerData]) {
+    if (!payload.meta) continue;
+    assert.ok(Number.isFinite(Date.parse(payload.meta.retrievedAt)));
+    delete payload.meta.retrievedAt;
+  }
+  assert.deepEqual(local, workerData);
+}
+
 async function pair(path, method = 'GET') {
   return Promise.all([
     fetch(origin + path, { method }),
@@ -63,7 +72,7 @@ test('real Node HTTP and built Worker agree on all supported quote windows and m
       const responses = await pair(`/api/quote?symbol=${symbol}&points=${points}`);
       const bodies = await Promise.all(responses.map(response => response.json()));
       assert.ok(responses.every(response => response.status === 200));
-      assert.deepEqual(bodies[0], bodies[1]);
+      comparePayloads(bodies[0], bodies[1]);
       assert.equal(bodies[0].symbol, symbol);
       assert.equal(bodies[0].series.length, points);
     }
@@ -82,7 +91,7 @@ test('real adapters preserve normalization, error statuses, and JSON contracts',
   ]) {
     const responses = await pair(path, method);
     assert.ok(responses.every(response => response.status === expectedStatus), `${method} ${path}`);
-    assert.deepEqual(await responses[0].json(), await responses[1].json());
+    comparePayloads(await responses[0].json(), await responses[1].json());
     for (const response of responses) {
       assert.match(response.headers.get('content-type'), /application\/json/);
       assert.equal(response.headers.get('cache-control'), 'no-store');
@@ -134,7 +143,7 @@ test('static HEAD and unsupported static methods behave identically in both adap
 });
 
 test('only explicit public assets are served; source and local configuration do not leak', async () => {
-  for (const path of ['/package.json', '/server.mjs', '/backend/provider.mjs', '/.openai/hosting.json', '/no-such-page']) {
+  for (const path of ['/package.json', '/server.mjs', '/backend/provider.mjs', '/backend/market-snapshot.json', '/.openai/hosting.json', '/no-such-page']) {
     const responses = await pair(path);
     assert.ok(responses.every(response => response.status === 404), path);
     assert.equal(await responses[0].text(), await responses[1].text());

@@ -1,6 +1,6 @@
 {
   "name": "guanlan-stocklab",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "description": "真实行情研究与 A 股资讯采集",

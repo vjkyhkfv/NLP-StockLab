@@ -15,7 +15,11 @@ export function validateQuote(data) {
   if (!data || typeof data.symbol !== 'string' || typeof data.name !== 'string' ||
       !['CNY', 'USD'].includes(data.currency) || data.meta?.mode !== 'market' || !validSource(data.meta) ||
       typeof data.market !== 'string' || typeof data.sector !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(data.meta?.snapshot) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(data.meta.snapshot) ||
+      (data.meta.expectedDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(data.meta.expectedDate)) ||
+      !['current', 'delayed', 'unknown'].includes(data.meta.freshness) ||
+      !['online', 'cached', 'archive'].includes(data.meta.delivery) ||
+      typeof data.meta.retrievedAt !== 'string' || !Number.isFinite(Date.parse(data.meta.retrievedAt)) ||
       ![20, 60, 120].includes(data.meta?.points) || !Array.isArray(data.series) ||
       data.series.length !== data.meta.points || data.meta.returnsCount !== data.meta.points - 1 ||
       data.series.at(-1)?.date !== data.meta.snapshot || data.series.at(-1)?.close !== data.quote?.price ||

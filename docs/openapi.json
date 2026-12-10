@@ -2,7 +2,7 @@
   "openapi": "3.1.1",
   "info": {
     "title": "Stock Lab · 阶段一股票查询 API",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "历史日线来自东方财富或 Yahoo Finance。每次响应保留单一来源、复权口径和最后交易日期。所有收益率、波动率和回撤均为比例值（0.1 = 10%）。最大回撤为非负值。前端和后端通过同源 HTTP JSON 通信。请求 URL 最长 2048 字符；仅允许声明的查询参数，不允许重复参数。"
   },
   "servers": [{ "url": "/", "description": "当前部署的同源 API" }],
@@ -73,7 +73,7 @@
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
       },
       "QuoteUnavailable": {
-        "description": "行情来源暂不可用或有效历史条数不足。",
+        "description": "当前没有可用日线，或有效历史条数不足。",
         "headers": { "Retry-After": { "schema": { "type": "integer", "const": 60 } } },
         "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiError" } } }
       },
@@ -98,7 +98,7 @@
         "type": "object", "additionalProperties": false, "required": ["ok", "mode", "version"],
         "properties": {
           "ok": { "type": "boolean", "const": true }, "mode": { "type": "string", "const": "market" },
-          "version": { "type": "string", "const": "2.0.0" }
+          "version": { "type": "string", "const": "2.1.0" }
         }
       },
       "Instrument": {
@@ -132,7 +132,7 @@
           "currency": { "type": "string", "enum": ["CNY", "USD"] }, "sector": { "type": "string" },
           "meta": {
             "type": "object", "additionalProperties": false,
-            "required": ["mode", "snapshot", "calendar", "source", "sourceUrl", "adjustment", "points", "returnsCount"],
+            "required": ["mode", "snapshot", "calendar", "source", "sourceUrl", "adjustment", "delivery", "retrievedAt", "freshness", "expectedDate", "points", "returnsCount"],
             "properties": {
               "mode": { "type": "string", "const": "market" },
               "snapshot": { "type": "string", "format": "date", "description": "最后一条已收盘日线的交易日期" },
@@ -140,6 +140,10 @@
               "source": { "type": "string", "enum": ["东方财富", "Yahoo Finance"] },
               "sourceUrl": { "type": "string", "format": "uri" },
               "adjustment": { "type": "string", "enum": ["unadjusted", "split_adjusted"] },
+              "delivery": { "type": "string", "enum": ["online", "cached", "archive"] },
+              "retrievedAt": { "type": "string", "format": "date-time", "description": "当前记录最初从来源获取的时间" },
+              "freshness": { "type": "string", "enum": ["current", "delayed", "unknown"] },
+              "expectedDate": { "type": ["string", "null"], "format": "date", "description": "根据已核实日历推算的应收盘日，可为空" },
               "points": { "type": "integer", "enum": [20, 60, 120] },
               "returnsCount": { "type": "integer", "enum": [19, 59, 119], "description": "points - 1" }
             }

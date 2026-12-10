@@ -82,6 +82,8 @@ main { padding-top: 23px; padding-bottom: 22px; }
 .status { margin: 0; overflow-wrap: anywhere; }
 .quote-source { font-size: 13px; white-space: nowrap; }
 .workspace-meta { flex-wrap: wrap; }
+.quote-notice { margin: 0 0 11px; padding: 8px 11px; border: 1px solid #e6d3a9; border-radius: 7px; background: #fdf6e7; color: #624711; font-size: 13px; }
+.quote-notice.source-change { border-color: var(--line); background: var(--blue-soft); color: var(--blue-dark); }
 .status.loading { color: var(--blue-dark); }
 .status.loading::before { display: inline-block; content: ""; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border: 2px solid #a5bae1; border-top-color: var(--blue); border-radius: 50%; animation: spin .75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

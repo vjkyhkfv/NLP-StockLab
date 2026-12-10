@@ -7,7 +7,7 @@ const assetPaths=['index.html','styles.css','app.js','data-client.mjs','favicon.
 const assets=Object.fromEntries(await Promise.all(assetPaths.map(async file=>['/'+file,await read('frontend/'+file)])));
 assets['/']=assets['/index.html'];
 // Only local ESM imports are flattened. No Node APIs or local filesystem in Worker.
-const sources=await Promise.all(['backend/metrics.mjs','backend/provider.mjs','backend/api.mjs','shared/http.mjs'].map(read));
+const sources=await Promise.all(['backend/metrics.mjs','backend/market-calendar.mjs','backend/provider.mjs','backend/api.mjs','shared/http.mjs'].map(read));
 const body=sources.map(s=>s.replace(/^import\s.*?from\s+['"].*?['"];?\s*$/gm,'').replace(/^export\s+(?=(?:async\s+)?(?:function|class|const|let|var)\b)/gm,'').replace(/^export\s*\{[^}]*\};?\s*$/gm,'')).join('\n');
 const worker=`${body}\nconst workerQuote = createQuoteProvider(undefined, undefined, { shareInFlight: false });\nconst assets=${JSON.stringify(assets)};\nexport default {async fetch(request){const url=new URL(request.url);let response;if(url.pathname.startsWith('/api/'))response=await handleApi(request, workerQuote);else if(request.method!=='GET'&&request.method!=='HEAD')response=new Response('Method Not Allowed',{status:405,headers:{Allow:'GET, HEAD'}});else if(Object.hasOwn(assets,url.pathname))response=new Response(request.method==='HEAD'?null:assets[url.pathname],{headers:{'Content-Type':assetTypes[url.pathname]}});else response=new Response('Not Found',{status:404});return secureResponse(response);}};\n`;
 await mkdir(path.join(root,'dist/server'),{recursive:true});

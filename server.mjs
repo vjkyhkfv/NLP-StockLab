@@ -2,7 +2,15 @@ import http from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {handleApi} from './backend/api.mjs';
+import {createQuoteProvider} from './backend/provider.mjs';
 import {secureResponse, assetTypes} from './shared/http.mjs';
+
+const archive = JSON.parse(await readFile(new URL('./backend/market-snapshot.json', import.meta.url), 'utf8'));
+const savedHistories = Object.fromEntries(Object.entries(archive.symbols).map(([symbol, { rows, ...source }]) => [symbol, {
+  ...source, retrievedAt: archive.capturedAt,
+  rows: rows.map(([date, open, high, low, close, volume]) => ({ date, open, high, low, close, volume })),
+}]));
+const loadQuote = createQuoteProvider(undefined, undefined, { savedHistories });
 
 const port=Number(process.env.PORT||8787);
 if(!Number.isInteger(port)||port<1||port>65535) {console.error('PORT 必须为 1–65535 的整数。');process.exit(1);}
@@ -11,7 +19,7 @@ const server=http.createServer(async(req,res)=>{
     const url=new URL(req.url,'http://localhost');
     const request=new Request(url,{method:req.method});
     let response;
-    if(url.pathname.startsWith('/api/'))response=await handleApi(request);
+    if(url.pathname.startsWith('/api/'))response=await handleApi(request, loadQuote);
     else if(req.method!=='GET'&&req.method!=='HEAD')response=new Response('Method Not Allowed',{status:405,headers:{Allow:'GET, HEAD'}});
     else if(Object.hasOwn(assetTypes,url.pathname)){
       const relative=url.pathname==='/'?'index.html':url.pathname.slice(1);

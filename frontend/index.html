@@ -64,6 +64,8 @@
       </div>
     </div>
 
+    <p id="quote-notice" class="quote-notice" role="status" hidden></p>
+
     <section id="error-panel" class="error-panel" hidden>
       <div><h2>查询失败</h2><p id="error-text"></p></div>
       <button id="retry" class="secondary" type="button">重新查询</button>
@@ -85,7 +87,7 @@
               </div>
             </div>
             <div class="quote-block">
-              <div class="quote-caption">最新收盘</div>
+              <div class="quote-caption" id="quote-caption">收盘价</div>
               <div class="quote-value"><span id="price" class="price"></span><span id="currency" class="currency"></span></div>
               <p id="change" class="quote-change"></p>
             </div>
