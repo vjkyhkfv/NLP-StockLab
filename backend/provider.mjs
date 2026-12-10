@@ -135,7 +135,7 @@ export class QuoteHistoryError extends Error {
   }
 }
 
-export function createQuoteProvider(fetcher = (url, options) => globalThis.fetch(url, options), now = Date.now) {
+export function createQuoteProvider(fetcher = (url, options) => globalThis.fetch(url, options), now = Date.now, { shareInFlight = true } = {}) {
   const cache = new Map();
   const pending = new Map();
 
@@ -188,6 +188,8 @@ export function createQuoteProvider(fetcher = (url, options) => globalThis.fetch
     let history;
     if (cached?.end === end && cached.expires > requestedAt) {
       history = cached.history;
+    } else if (!shareInFlight) {
+      history = await fetchHistory(instrument, sourceMarket, end);
     } else {
       const key = symbol + ':' + end;
       if (!pending.has(key)) {

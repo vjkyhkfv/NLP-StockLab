@@ -6,7 +6,7 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { installMarketFixture } from './support/market-fixture.mjs';
+import { fixtureResponse, installMarketFixture } from './support/market-fixture.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 let worker, child, origin, restoreFetch;
@@ -87,6 +87,29 @@ test('real adapters preserve normalization, error statuses, and JSON contracts',
       assert.match(response.headers.get('content-type'), /application\/json/);
       assert.equal(response.headers.get('cache-control'), 'no-store');
     }
+  }
+});
+
+test('Worker concurrent requests use separate upstream fetches until data is cached', async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  const respond = [];
+  globalThis.fetch = (input, options) => {
+    if (new URL(input).hostname !== 'push2his.eastmoney.com') return original(input, options);
+    calls++;
+    return new Promise(resolve => respond.push(() => resolve(fixtureResponse(input))));
+  };
+  try {
+    const request = points => worker.fetch(new Request('https://worker.example/api/quote?symbol=NVDA&points=' + points));
+    const requests = [request(20), request(60)];
+    for (const complete of respond) complete();
+    const results = await Promise.all(requests);
+    assert.equal(calls, 2);
+    assert.ok(results.every(response => response.status === 200));
+    assert.equal((await request(120)).status, 200);
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = original;
   }
 });
 
