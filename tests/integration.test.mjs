@@ -6,13 +6,15 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { installMarketFixture } from './support/market-fixture.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-let worker, child, origin;
+let worker, child, origin, restoreFetch;
 
 before(async () => {
   // Building before import tests the deployable artifact, rather than the source handler only.
   await promisify(execFile)(process.execPath, ['scripts/build.mjs'], { cwd: root });
+  restoreFetch = installMarketFixture();
   worker = (await import(new URL('../dist/server/index.js', import.meta.url))).default;
   const allocator = createServer();
   allocator.listen(0, '127.0.0.1');
@@ -20,7 +22,7 @@ before(async () => {
   const port = allocator.address().port;
   await new Promise((resolve, reject) => allocator.close(error => error ? reject(error) : resolve()));
   origin = `http://127.0.0.1:${port}`;
-  child = spawn(process.execPath, ['server.mjs'], {
+  child = spawn(process.execPath, ['--import', './tests/support/market-preload.mjs', 'server.mjs'], {
     cwd: root, env: { ...process.env, PORT: String(port) }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';
@@ -40,6 +42,7 @@ before(async () => {
 });
 
 after(async () => {
+  restoreFetch?.();
   if (!child || child.exitCode !== null || child.signalCode !== null) return;
   const exited = once(child, 'exit');
   child.kill('SIGTERM');

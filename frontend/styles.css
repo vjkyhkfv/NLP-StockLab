@@ -39,8 +39,8 @@ button, a, summary, [tabindex] { outline-offset: 3px; }
 .brand-mark { display: block; flex: none; }
 .brand-name { white-space: nowrap; }
 .brand-name small { margin-left: 4px; color: var(--muted); font-size: 13px; font-weight: 560; }
-.demo-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 5px; background: #f8eedb; color: #795310; white-space: nowrap; font-size: 13px; font-weight: 620; }
-.demo-pill::before { content: ""; width: 6px; height: 6px; background: #a66c13; border-radius: 50%; }
+.market-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 5px; background: #e9f4f0; color: #176f60; white-space: nowrap; font-size: 13px; font-weight: 620; }
+.market-pill::before { content: ""; width: 6px; height: 6px; background: #19806c; border-radius: 50%; }
 
 main { padding-top: 23px; padding-bottom: 22px; }
 .workspace-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 14px; }
@@ -80,6 +80,8 @@ main { padding-top: 23px; padding-bottom: 22px; }
 .window-label, .status { color: var(--muted); font-size: 14px; }
 .window-label { white-space: nowrap; }
 .status { margin: 0; overflow-wrap: anywhere; }
+.quote-source { font-size: 13px; white-space: nowrap; }
+.workspace-meta { flex-wrap: wrap; }
 .status.loading { color: var(--blue-dark); }
 .status.loading::before { display: inline-block; content: ""; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border: 2px solid #a5bae1; border-top-color: var(--blue); border-radius: 50%; animation: spin .75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

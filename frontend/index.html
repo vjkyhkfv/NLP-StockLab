@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f8fb">
-  <meta name="description" content="观澜 StockLab 股票行情工作台，使用后端提供的确定性模拟数据。">
+  <meta name="description" content="观澜 StockLab 股票行情工作台，查询 A 股和美股的历史日线、成交量及区间统计。">
   <title>观澜 StockLab · 行情工作台</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
@@ -18,7 +18,7 @@
       <img class="brand-mark" src="/favicon.svg" alt="" width="33" height="33">
       <span class="brand-name">观澜 <small>StockLab</small></span>
     </a>
-    <span class="demo-pill">模拟数据</span>
+    <span class="market-pill">真实日线</span>
   </div>
 </header>
 
@@ -38,28 +38,29 @@
     </header>
 
     <details id="watch-panel" class="watch-panel" open>
-      <summary>浏览演示标的</summary>
+      <summary>浏览支持标的</summary>
       <div class="watch-content">
-        <div class="market-filter" role="group" aria-label="筛选演示市场">
+        <div class="market-filter" role="group" aria-label="筛选市场">
           <button type="button" class="selected" data-market="ALL" aria-pressed="true">全部</button>
           <button type="button" data-market="CN" aria-pressed="false">A 股</button>
           <button type="button" data-market="US" aria-pressed="false">美股</button>
         </div>
-        <div id="watchlist" class="watchlist" aria-label="可查询的演示股票"><p class="watch-message">正在读取标的…</p></div>
+        <div id="watchlist" class="watchlist" aria-label="可查询的股票"><p class="watch-message">正在读取标的…</p></div>
       </div>
     </details>
 
     <div class="workspace-toolbar">
       <div class="query-bar">
         <span class="window-label">观察窗口</span>
-        <div class="window-controls" role="group" aria-label="观察点数量">
-          <button type="button" data-points="20" aria-pressed="false">20 点</button>
-          <button type="button" data-points="60" class="selected" aria-pressed="true">60 点</button>
-          <button type="button" data-points="120" aria-pressed="false">120 点</button>
+        <div class="window-controls" role="group" aria-label="交易日数量">
+          <button type="button" data-points="20" aria-pressed="false">20 日</button>
+          <button type="button" data-points="60" class="selected" aria-pressed="true">60 日</button>
+          <button type="button" data-points="120" aria-pressed="false">120 日</button>
         </div>
       </div>
       <div class="workspace-meta">
         <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">正在连接数据服务…</p>
+        <a id="quote-source" class="quote-source" target="_blank" rel="noopener noreferrer" hidden></a>
       </div>
     </div>
 
@@ -137,7 +138,7 @@
             <strong id="drawdown"></strong>
           </article>
           <article class="metric">
-            <span>观察点</span>
+            <span>交易日</span>
             <strong id="sample-count"></strong>
             <small id="sample-caption"></small>
           </article>
@@ -155,7 +156,7 @@
         <div id="table-wrap" class="table-wrap" role="region" aria-label="行情表格" tabindex="0" hidden>
           <table>
             <caption id="table-caption"></caption>
-            <thead><tr><th scope="col">模拟日期</th><th scope="col">开盘</th><th scope="col">最高</th><th scope="col">最低</th><th scope="col">收盘</th><th scope="col">成交量（股）</th></tr></thead>
+            <thead><tr><th scope="col">交易日期</th><th scope="col">开盘</th><th scope="col">最高</th><th scope="col">最低</th><th scope="col">收盘</th><th scope="col">成交量（股）</th></tr></thead>
             <tbody id="table-body"></tbody>
           </table>
         </div>

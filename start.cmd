@@ -2,7 +2,7 @@
 cd /d "%~dp0"
 where node >nul 2>&1
 if errorlevel 1 goto missing
-echo StockLab MOCK demo. Node.js 22+ required.
+echo StockLab market history. Node.js 22+ required.
 node server.mjs
 pause
 exit /b

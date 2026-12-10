@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateMetrics, simpleMovingAverage } from '../backend/metrics.mjs';
-import { generateSeries, getQuote, listSymbols, SNAPSHOT, SYMBOLS } from '../backend/provider.mjs';
+import { createQuoteProvider, listSymbols, SYMBOLS } from '../backend/provider.mjs';
 import { handleApi } from '../backend/api.mjs';
+import { fixtureResponse, fixtureRows } from './support/market-fixture.mjs';
 
 const approximate = (actual, expected, tolerance = 1e-10) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} differs from ${expected}`);
-const request = (path, method = 'GET') => handleApi(new Request(`https://example.test${path}`, { method }));
+const request = (path, method = 'GET') => handleApi(new Request(`https://example.test${path}`, { method }), loadQuote);
 
 test('hand calculation: 100 → 110 → 99, simple returns, sample variance and drawdown', () => {
   const result = calculateMetrics([100, 110, 99]);
@@ -29,37 +30,32 @@ test('SMA hand calculation and insufficient-window nulls', () => {
   assert.throws(() => simpleMovingAverage([1], 0), TypeError);
 });
 
-for (const { symbol } of SYMBOLS) {
-  test(`${symbol}: repeatable 200-day OHLCV, valid dates and financial invariants`, () => {
-    const rows = generateSeries(symbol);
-    assert.deepEqual(rows, generateSeries(symbol));
-    assert.equal(rows.length, 200);
-    assert.equal(rows.at(-1).date, SNAPSHOT);
-    for (const [index, row] of rows.entries()) {
-      assert.ok(index === 0 || rows[index - 1].date < row.date);
-      assert.ok(![0, 6].includes(new Date(`${row.date}T12:00:00Z`).getUTCDay()));
-      assert.ok(row.low > 0 && row.low <= row.open && row.low <= row.close);
-      assert.ok(row.high >= row.open && row.high >= row.close);
-      assert.ok(Number.isInteger(row.volume) && row.volume >= 0);
-      for (const key of ['open', 'high', 'low', 'close']) assert.ok(Number.isFinite(row[key]));
-    }
-  });
-  test(`${symbol}: all windows use same tail, selected-window metrics and correct SMA`, async () => {
-    const full = generateSeries(symbol);
+let upstreamCalls = 0;
+const clock = () => Date.parse('2026-12-10T06:00:00Z'); // Both today's sessions are still ineligible.
+const loadQuote = createQuoteProvider(async url => { upstreamCalls++; return fixtureResponse(url); }, clock);
+
+for (const { symbol, currency, market } of SYMBOLS) {
+  test(symbol + ': all windows preserve source trading dates, pricing, units and computed metrics', async () => {
+    const sourceMarket = currency === 'USD' ? 105 : market === 'SSE' ? 1 : 0;
+    const full = fixtureRows('20261209', 121, sourceMarket);
     let commonQuote;
     for (const points of [20, 60, 120]) {
-      const response = await request(`/api/quote?symbol=${symbol}&points=${points}`);
+      const response = await request('/api/quote?symbol=' + symbol + '&points=' + points);
       assert.equal(response.status, 200);
       const data = await response.json();
       assert.equal(data.symbol, symbol);
-      assert.equal(data.meta.mode, 'mock');
-      assert.equal(data.meta.snapshot, SNAPSHOT);
-      assert.equal(data.meta.points, points);
-      assert.equal(data.meta.returnsCount, points - 1);
-      assert.match(data.meta.source, /模拟/);
-      assert.equal(data.series.length, points);
-      assert.deepEqual(data.series.map(({ sma5, sma20, ...row }) => row), full.slice(-points));
-      const closes = data.series.map((row) => row.close);
+      assert.deepEqual(data.meta, {
+        mode: 'market', snapshot: '2026-12-09', calendar: '交易所日线',
+        source: '东方财富', sourceUrl: data.meta.sourceUrl, adjustment: 'unadjusted', points, returnsCount: points - 1,
+      });
+      assert.match(data.meta.sourceUrl, /^https:\/\/quote\.eastmoney\.com\//);
+      const expected = full.slice(-points).map(record => {
+        const [date, ...fields] = record.split(',');
+        const [open, close, high, low, volume] = fields.map(Number);
+        return { date, open, high, low, close, volume: currency === 'CNY' ? volume * 100 : volume };
+      });
+      assert.deepEqual(data.series.map(({ sma5, sma20, ...row }) => row), expected);
+      const closes = data.series.map(row => row.close);
       assert.deepEqual(data.metrics, calculateMetrics(closes));
       assert.equal(data.quote.price, closes.at(-1));
       approximate(data.quote.change, closes.at(-1) - closes.at(-2));
@@ -77,21 +73,97 @@ for (const { symbol } of SYMBOLS) {
   });
 }
 
-test('provider does not return mutable shared instrument state', () => {
+test('quote data and instrument metadata are isolated from caller mutation', async () => {
   const symbols = listSymbols();
   symbols[0].name = 'changed';
   assert.equal(listSymbols()[0].name, '贵州茅台');
-  const quote = getQuote('AAPL');
+  const quote = await loadQuote('AAPL');
   quote.series[0].close = -100;
-  assert.ok(getQuote('AAPL').series[0].close > 0);
-  assert.throws(() => getQuote('FAKE'), RangeError);
-  assert.throws(() => getQuote('AAPL', 25), RangeError);
+  assert.ok((await loadQuote('AAPL')).series[0].close > 0);
+  await assert.rejects(loadQuote('FAKE'), RangeError);
+  await assert.rejects(loadQuote('AAPL', 25), RangeError);
+  assert.equal(upstreamCalls, SYMBOLS.length);
+});
+
+test('same-symbol requests share an in-flight lookup and failed lookups can retry', async () => {
+  let calls = 0;
+  let now = clock();
+  const provider = createQuoteProvider(async url => {
+    calls++;
+    return fixtureResponse(url);
+  }, () => now);
+  const responses = await Promise.all([provider('AAPL', 20), provider('AAPL', 120)]);
+  assert.equal(calls, 1);
+  assert.equal(responses[0].meta.snapshot, responses[1].meta.snapshot);
+  now += 60_001;
+  await provider('AAPL', 60);
+  assert.equal(calls, 2);
+
+  let offline = true;
+  const fetchQuote = createQuoteProvider(async url => {
+    if (offline) return new Response(null, { status: 503 });
+    return fixtureResponse(url);
+  }, clock);
+  const outage = await handleApi(new Request('https://example.test/api/quote?symbol=AAPL'), fetchQuote);
+  assert.equal(outage.status, 503);
+  assert.equal(outage.headers.get('retry-after'), '60');
+  assert.equal((await outage.json()).error.code, 'QUOTE_SOURCE_UNAVAILABLE');
+  offline = false;
+  assert.equal((await fetchQuote('AAPL')).meta.mode, 'market');
+});
+
+test('completed-session cutoff is based on the exchange timezone and ignores live bars', async () => {
+  const observed = [];
+  let now = Date.parse('2026-07-14T19:58:00Z'); // 15:58 in New York, already July 15 in Shanghai.
+  const provider = createQuoteProvider(async url => {
+    observed.push(url.searchParams.get('end'));
+    const res = await fixtureResponse(url).json();
+    res.data.klines.shift();
+    res.data.klines.push('2026-07-14,193,194,196,192,45000');
+    return Response.json(res);
+  }, () => now);
+  assert.equal((await provider('AAPL', 20)).meta.snapshot, '2026-07-13');
+  now = Date.parse('2026-07-14T20:20:00Z');
+  const settledProvider = createQuoteProvider(async url => {
+    observed.push(url.searchParams.get('end'));
+    return fixtureResponse(url);
+  }, () => now);
+  assert.equal((await settledProvider('AAPL', 20)).meta.snapshot, '2026-07-14');
+  assert.deepEqual(observed, ['20260713', '20260714']);
+});
+
+test('malformed primary data falls back to one real-source contract with distinct provenance', async () => {
+  const records = fixtureRows('20261210', 121).map(record => record.split(','));
+  const load = createQuoteProvider(async url => {
+    if (url.hostname === 'push2his.eastmoney.com') {
+      return Response.json({ rc: 0, data: { code: 'MSFT', market: 105, klines: [] } });
+    }
+    assert.equal(url.pathname, '/v8/finance/chart/AAPL');
+    const quotes = Object.fromEntries(['open', 'close', 'high', 'low', 'volume'].map((field, index) =>
+      [field, records.map(record => Number(record[index + 1]))]));
+    return Response.json({ chart: { result: [{
+      meta: { symbol: 'AAPL', currency: 'USD', exchangeTimezoneName: 'America/New_York' },
+      timestamp: records.map(([date]) => Date.parse(date + 'T14:30:00Z') / 1000),
+      indicators: { quote: [quotes] },
+    }] } });
+  }, clock);
+  const data = await load('AAPL', 120);
+  assert.equal(data.meta.snapshot, '2026-12-09');
+  assert.equal(data.meta.source, 'Yahoo Finance');
+  assert.equal(data.meta.adjustment, 'split_adjusted');
+  assert.equal(data.series.at(-1).volume, 10_119);
+});
+
+test('a short history cannot fabricate observations to fill the requested window', async () => {
+  const getShort = createQuoteProvider(async () =>
+    Response.json({ rc: 0, data: { code: 'AAPL', market: 105, klines: fixtureRows('20261209', 5) } }), clock);
+  await assert.rejects(getShort('AAPL', 20), { code: 'INSUFFICIENT_HISTORY' });
 });
 
 test('health and symbols satisfy their contract; responses forbid caching and MIME sniffing', async () => {
   const health = await request('/api/health');
   assert.equal(health.status, 200);
-  assert.deepEqual(await health.json(), { ok: true, mode: 'mock', snapshot: SNAPSHOT, version: '1.0.0' });
+  assert.deepEqual(await health.json(), { ok: true, mode: 'market', version: '2.0.0' });
   assert.equal(health.headers.get('cache-control'), 'no-store');
   assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
   assert.match(health.headers.get('content-type'), /application\/json/);
@@ -103,7 +175,7 @@ test('default interval, case and outer whitespace normalization are stable', asy
   const data = await response.json();
   assert.equal(data.symbol, 'AAPL');
   assert.equal(data.series.length, 60);
-  assert.deepEqual(data, getQuote('AAPL', 60));
+  assert.deepEqual(data, await loadQuote('AAPL', 60));
 });
 
 const invalidRequests = [

@@ -24,5 +24,5 @@ const server=http.createServer(async(req,res)=>{
 });
 server.headersTimeout=10000;server.requestTimeout=15000;
 server.on('error',error=>{console.error(error.code==='EADDRINUSE'?`端口 ${port} 已被占用。请设置 PORT 后重新启动。`:error.message);process.exit(1);});
-server.listen(port,'127.0.0.1',()=>console.log(`观澜 StockLab · MOCK 教学环境\nLocal: http://127.0.0.1:${port}\n按 Ctrl+C 停止。`));
+server.listen(port,'127.0.0.1',()=>console.log(`观澜 StockLab · 真实日线\nLocal: http://127.0.0.1:${port}\n按 Ctrl+C 停止。`));
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>process.exit(0)));

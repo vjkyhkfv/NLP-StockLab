@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { QuoteClient, validateQuote } from '../frontend/data-client.mjs';
-import { getQuote } from '../backend/provider.mjs';
+import { createQuoteProvider } from '../backend/provider.mjs';
+import { fixtureResponse } from './support/market-fixture.mjs';
+
+const getQuote = createQuoteProvider(async url => fixtureResponse(url));
 
 const deferred = () => {
   let resolve, reject;
@@ -12,7 +15,7 @@ const deferred = () => {
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json' },
 });
-const responseFor = (symbol = 'AAPL', points = 20) => json(getQuote(symbol, points));
+const responseFor = async (symbol = 'AAPL', points = 20) => json(await getQuote(symbol, points));
 
 test('client makes a real API request and accepts a normalized matching response', async () => {
   let seen;
@@ -56,7 +59,7 @@ test('identity is checked again after asynchronous JSON body parsing', async () 
   const oldRequest = client.load('AAPL', 20);
   await started;
   assert.equal((await client.load('MSFT', 20)).symbol, 'MSFT');
-  parsed.resolve(getQuote('AAPL', 20));
+  parsed.resolve(await getQuote('AAPL', 20));
   assert.equal(await oldRequest, null);
 });
 
@@ -123,6 +126,9 @@ test('a failed request can be retried without reloading the application', async 
 });
 
 const malformed = [
+  ['mock mode', d => { d.meta.mode = 'mock'; }],
+  ['unsafe source URL', d => { d.meta.sourceUrl = 'javascript:alert(1)'; }],
+  ['wrong as-of date', d => { d.meta.snapshot = '2026-01-01'; }],
   ['missing quote', d => { delete d.quote; }],
   ['wrong row count', d => { d.series.pop(); }],
   ['wrong return sample count', d => { d.meta.returnsCount = 20; }],
@@ -132,7 +138,7 @@ const malformed = [
 ];
 for (const [label, mutate] of malformed) {
   test(`malformed response: ${label} is reported as incomplete data`, async () => {
-    const data = getQuote('AAPL', 20);
+    const data = await getQuote('AAPL', 20);
     mutate(data);
     assert.throws(() => validateQuote(data), /不完整/);
     const client = new QuoteClient(async () => ({ ok: true, json: async () => data }));

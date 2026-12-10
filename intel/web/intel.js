@@ -1,3 +1,7 @@
+if (['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) {
+  document.getElementById('research-link').href = 'http://127.0.0.1:8787/';
+}
+
 const $ = (id) => document.getElementById(id);
 const sourceNames = { cninfo: "巨潮公告", eastmoney: "东方财富资讯" };
 const state = { batch: null, source: "all", selected: null, view: "both", busy: false, read: 0 };

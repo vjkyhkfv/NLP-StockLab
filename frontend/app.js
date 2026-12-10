@@ -22,6 +22,7 @@ narrowWorkspace.addEventListener('change', () => {
 const fmt = (v, digits=2) => new Intl.NumberFormat('zh-CN',{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(v);
 const pct = (v, signed=false) => `${signed && v >= 0 ? '+' : ''}${fmt(v*100)}%`;
 const text = (id,value) => { $(id).textContent = value; };
+const priceBasis = ({ adjustment }) => adjustment === 'unadjusted' ? '不复权' : '拆股调整';
 function selectButtons(selector, selected, attribute) {
   document.querySelectorAll(selector).forEach(button => {
     const active = button.dataset[attribute] === String(selected);
@@ -74,6 +75,7 @@ async function query(symbol = state.symbol, {updateInput = true} = {}) {
   $('results').setAttribute('aria-busy','true');
   $('status').className='status loading';
   text('status','正在查询行情…');
+  $('quote-source').hidden = true;
   updateWatchlist();
   const points = state.points;
   try {
@@ -86,12 +88,16 @@ async function query(symbol = state.symbol, {updateInput = true} = {}) {
     url.searchParams.set('points', String(data.meta.points));
     history.replaceState(null, '', url);
     $('status').className='status success';
-    text('status', `快照 ${data.meta.snapshot}`);
+    text('status', `截至 ${data.meta.snapshot} 收盘 · ${priceBasis(data.meta)}`);
+    const source = $('quote-source');
+    source.href = data.meta.sourceUrl;
+    source.textContent = `${data.meta.source} ↗`;
+    source.hidden = false;
   } catch(error) {
     if (sequence !== state.querySequence) return;
     state.data = null;
     $('results').hidden = true;
-    $('status').className='status'; text('status','后端查询失败');
+    $('status').className='status'; text('status','行情查询失败');
     text('error-text',error.message); $('error-panel').hidden=false;
   } finally {
     if (sequence === state.querySequence) {
@@ -108,15 +114,15 @@ function renderResult() {
   text('change',`${d.quote.change>=0?'+':''}${fmt(d.quote.change)} (${pct(d.quote.changePercent,true)})`);
   const changeComment = document.createElement('span');
   changeComment.className = 'quote-change-comment';
-  changeComment.textContent = '最近两点';
+  changeComment.textContent = '较上一收盘';
   $('change').append(changeComment);
   $('change').className=`quote-change ${d.quote.change>=0?'positive':'negative'}`;
   text('period-return',pct(m.periodReturn,true)); $('period-return').className=m.periodReturn>=0?'positive':'negative';
   text('return-caption',`${d.series[0].date} 至 ${d.series.at(-1).date}`);
   text('volatility',pct(m.annualizedVolatility)); text('drawdown',pct(m.maxDrawdown));
-  text('sample-count',`${d.meta.points} 点`); text('sample-caption',`${d.meta.returnsCount} 个日收益样本`);
+  text('sample-count',`${d.meta.points} 日`); text('sample-caption',`${d.meta.returnsCount} 个日收益样本`);
   text('point-announcement', '');
-  text('table-caption',`${d.name} ${d.symbol} · ${d.meta.points} 个观察点 · ${d.currency} · 模拟数据，非真实行情`);
+  text('table-caption',`${d.name} ${d.symbol} · ${d.meta.points} 个交易日 · ${d.currency} · ${d.meta.source} · ${priceBasis(d.meta)}`);
   const fragment=document.createDocumentFragment();
   [...d.series].reverse().forEach(p=>{const tr=document.createElement('tr');[p.date,...['open','high','low','close'].map(k=>fmt(p[k])),fmt(p.volume,0)].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td);});fragment.append(tr);});
   $('table-body').replaceChildren(fragment);
@@ -167,7 +173,7 @@ function drawChart() {
   const y = value => top + (maximum - value) / (maximum - minimum) * (priceBottom - top);
   const svg = svgNode('svg', {
     viewBox: `0 0 ${width} ${height}`, role: 'img', tabindex: 0,
-    'aria-label': `${name}模拟价格及成交量，价格单位${state.data.currency}。点击观察点可固定读数。也可用左右方向键选择，或按 Home 和 End 跳至首末点。`,
+    'aria-label': `${name}历史日线及成交量，价格单位${state.data.currency}。点击观察点可固定读数。也可用左右方向键选择，或按 Home 和 End 跳至首末点。`,
   });
   const defs = svgNode('defs');
   const gradient = svgNode('linearGradient', {id: 'price-fill', x1: 0, y1: 0, x2: 0, y2: 1});
@@ -321,10 +327,14 @@ function drawChart() {
 }
 function exportCSV() {
   const d=state.data;if(!d)return;
-  const rows=[['data_mode','snapshot','calendar','symbol','currency','date','open','high','low','close','volume','sma5','sma20'],...d.series.map(p=>['MOCK_NOT_REAL',d.meta.snapshot,'SIMULATED_WEEKDAYS',d.symbol,d.currency,...['date','open','high','low','close','volume','sma5','sma20'].map(k=>p[k]??'')])];
+  const fields = ['date', 'open', 'high', 'low', 'close', 'volume', 'sma5', 'sma20'];
+  const rows = [
+    ['data_mode', 'source', 'source_url', 'adjustment', 'as_of', 'symbol', 'currency', ...fields],
+    ...d.series.map(p => [d.meta.mode, d.meta.source, d.meta.sourceUrl, d.meta.adjustment, d.meta.snapshot, d.symbol, d.currency, ...fields.map(k => p[k] ?? '')]),
+  ];
   const csv=rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
-  const link=document.createElement('a');link.href=url;link.download=`StockLab_MOCK_${d.symbol}_${d.meta.points}.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const link=document.createElement('a');link.href=url;link.download=`StockLab_${d.symbol}_${d.meta.points}.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 $('search-form').addEventListener('submit',e=>{e.preventDefault();query($('symbol').value);});
 $('retry').addEventListener('click', () => {

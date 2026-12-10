@@ -2,17 +2,27 @@ export function quotePath(symbol, points) {
   return '/api/quote?' + new URLSearchParams({ symbol, points: String(points) });
 }
 
+function validSource({ source, sourceUrl, adjustment }) {
+  if (source === '东方财富') {
+    return adjustment === 'unadjusted' && /^https:\/\/quote\.eastmoney\.com\/(?:sh\d{6}|sz\d{6}|us\/[A-Z]{1,5})\.html$/.test(sourceUrl);
+  }
+  return source === 'Yahoo Finance' && adjustment === 'split_adjusted' &&
+    /^https:\/\/finance\.yahoo\.com\/quote\/(?:\d{6}\.(?:SS|SZ)|[A-Z]{1,5})\/history\/$/.test(sourceUrl);
+}
+
 export function validateQuote(data) {
   const finite = v => typeof v === 'number' && Number.isFinite(v);
   if (!data || typeof data.symbol !== 'string' || typeof data.name !== 'string' ||
-      !['CNY', 'USD'].includes(data.currency) || data.meta?.mode !== 'mock' ||
+      !['CNY', 'USD'].includes(data.currency) || data.meta?.mode !== 'market' || !validSource(data.meta) ||
       typeof data.market !== 'string' || typeof data.sector !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}$/.test(data.meta?.snapshot) ||
       ![20, 60, 120].includes(data.meta?.points) || !Array.isArray(data.series) ||
       data.series.length !== data.meta.points || data.meta.returnsCount !== data.meta.points - 1 ||
+      data.series.at(-1)?.date !== data.meta.snapshot || data.series.at(-1)?.close !== data.quote?.price ||
       !['price', 'change', 'changePercent', 'open', 'high', 'low', 'volume'].every(k => finite(data.quote?.[k])) ||
       !['periodReturn', 'annualizedVolatility', 'maxDrawdown'].every(k => finite(data.metrics?.[k])) ||
-      !data.series.every(p => p && typeof p === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(p.date) &&
+      !data.series.every((p, index) => p && typeof p === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(p.date) &&
+        (!index || data.series[index - 1].date < p.date) &&
         ['open','high','low','close','volume'].every(k => finite(p[k])) &&
         ['sma5','sma20'].every(k => p[k] === null || finite(p[k])))) {
     throw new Error('数据服务返回了不完整的结果，请重试。');
