@@ -1,5 +1,7 @@
 # 观澜 StockLab
 
+第二阶段的真实 A 股文本抓取、清洗与展示实现在 [A 股资讯模块](intel/README.md)。
+
 [在线体验 · 宁德时代 60 点](https://nlp-stocklab.pages.dev/?symbol=300750&points=60)
 
 自然语言处理课程大作业阶段一：输入股票代码，通过真实 HTTP 请求访问后端，在前端查看行情图表、基础统计和数据表。

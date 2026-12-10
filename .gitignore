@@ -2,6 +2,9 @@ node_modules/
 dist/
 .wrangler/
 .openai/
+__pycache__/
+.venv/
+intel/data/
 *.log
 *.aux
 *.xdv

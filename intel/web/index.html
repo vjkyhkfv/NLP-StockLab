@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>观澜 StockLab · A 股资讯</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/intel.css">
+  <script type="module" src="/assets/intel.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame masthead-inner">
+      <a class="brand" href="/">
+        <img src="/assets/favicon.svg" width="32" height="32" alt="">
+        <span>观澜 <small>StockLab</small></span>
+      </a>
+      <a class="text-link" href="https://nlp-stocklab.pages.dev/">行情研究台 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="frame">
+    <h1>A 股资讯</h1>
+    <form id="search" class="search-panel">
+      <div class="field">
+        <label for="query">股票代码或关键词</label>
+        <input id="query" name="query" maxlength="60" placeholder="例如 300750 或 宁德时代 回购" required>
+      </div>
+      <button id="fetch" class="primary" type="submit">立即抓取</button>
+      <button id="replay" class="secondary" type="button" disabled>复跑同批数据</button>
+    </form>
+
+    <section class="summary" aria-label="本次批次">
+      <div><span>有效抓取</span><strong id="fetched">—</strong></div>
+      <div><span>新增入库</span><strong id="inserted">—</strong></div>
+      <div><span>重复跳过</span><strong id="skipped">—</strong></div>
+      <div class="batch"><span>批次与来源</span><strong id="batch">—</strong><small id="sources">巨潮公告 · 东方财富资讯</small></div>
+    </section>
+    <p id="status" role="status" aria-live="polite">输入代码或关键词，抓取真实资讯。</p>
+
+    <section class="workspace" aria-label="场外资讯与正文对比">
+      <aside class="list-panel" aria-labelledby="list-title">
+        <div class="list-title"><h2 id="list-title">资讯列表</h2><span id="result-count"></span></div>
+        <div class="filters">
+          <div class="segmented" role="group" aria-label="筛选来源">
+            <button type="button" data-source="all" aria-pressed="true">全部</button>
+            <button type="button" data-source="cninfo" aria-pressed="false">公告</button>
+            <button type="button" data-source="eastmoney" aria-pressed="false">资讯</button>
+          </div>
+          <label class="sr-only" for="sort">排序方式</label>
+          <select id="sort"><option value="time">按时间</option><option value="relevance">按相关性</option></select>
+        </div>
+        <div id="results" class="results" aria-label="抓取结果"></div>
+      </aside>
+      <article class="detail" aria-labelledby="detail-title">
+        <header class="detail-header">
+          <div id="detail-meta" class="metadata"></div>
+          <h2 id="detail-title">选择一条资讯</h2>
+          <div id="detail-actions" class="detail-actions" hidden>
+            <div class="segmented" role="group" aria-label="正文视图">
+              <button type="button" data-view="both" aria-pressed="true">并排对比</button>
+              <button type="button" data-view="raw" aria-pressed="false">原始</button>
+              <button type="button" data-view="clean" aria-pressed="false">清洗后</button>
+            </div>
+            <a id="origin" class="text-link" target="_blank" rel="noopener noreferrer">查看原文 ↗</a>
+          </div>
+        </header>
+        <div id="comparison" class="comparison" hidden>
+          <section id="raw-panel" class="text-panel raw" aria-labelledby="raw-title">
+            <h3 id="raw-title">原始文本</h3>
+            <p id="raw-note" class="text-note"></p>
+            <pre id="raw-text"></pre>
+          </section>
+          <section id="clean-panel" class="text-panel clean" aria-labelledby="clean-title">
+            <h3 id="clean-title">清洗后文本</h3>
+            <p class="text-note">标准化字符、空白与来源模板</p>
+            <pre id="clean-text"></pre>
+          </section>
+        </div>
+        <p id="detail-empty" class="empty-detail">抓取完成后，可以对照查看同一条资讯的原始文本和清洗结果。</p>
+      </article>
+    </section>
+  </main>
+</body>
+</html>
