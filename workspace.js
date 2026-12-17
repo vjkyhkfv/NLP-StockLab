@@ -59,7 +59,7 @@ window.Workspace = (() => {
     <b id="workName"></b><span id="workCode"></span><span class="changeStock">换股</span></button>
     </div>`;
   if (edition) {
-    for (const key of ['agentLink','intel','studyLink']) el(key).remove();
+    if (!edition.online) for (const key of ['agentLink','intel','studyLink']) el(key).remove();
     el('dashboard').textContent = '行情看板';
     el('experiment').textContent = '预测复盘';
   }
@@ -85,6 +85,9 @@ window.Workspace = (() => {
   }
   function url(key, code) {
     const p = new URLSearchParams({ code });
+    if (edition?.online && ['agent','intel','study'].includes(key)) {
+      return './agent.html?' + p + (key==='intel'?'#evidence':key==='study'?'#validation':'');
+    }
     if (edition && key !== 'replay') key = 'market';
     if (key === 'intel') {
       const last = get('intel.' + code);
@@ -95,7 +98,7 @@ window.Workspace = (() => {
       const prefs = get('market.' + code, {});
       for (const k of ['period', 'limit', 'ind', 'events', 'case', 'bar'])
         if (prefs[k] != null) p.set(k, prefs[k]);
-      return (edition ? '?' : '/?') + p + (key === 'replay' ? '#replay' : '');
+      return (edition ? (page==='agent'?'./?':'?') : '/?') + p + (key === 'replay' ? '#replay' : '');
     }
     const study = get('study.' + code, {});
     const date = /^\d{4}-\d{2}-\d{2}$/.test(study.anchor) ? study.anchor : null;
@@ -218,7 +221,7 @@ window.Workspace = (() => {
       }
       if (id !== serial || !dlg.open) return;
       if (commit && rows.length === 1) return pick(rows[0].code);
-      if (commit && rows[0]?.name === q) return pick(rows[0].code);
+      if (commit && rows[0]?.name.replaceAll(' ','') === q.replaceAll(' ','')) return pick(rows[0].code);
       draw(rows, rows.length ? '选择股票 · ↑ ↓ 切换，回车确认' : '未匹配到股票，请核对名称或代码');
     } catch {
       if (id !== serial) return;

@@ -726,12 +726,17 @@ async function load(next = code, p = period, auto = false) {
     if(window.Edition) {
       const sample=Object.hasOwn(window.marketCatalog,code);
       $('flowInfo').closest('section').hidden = !sample;
-      $('news').closest('section').hidden = !sample;
+      $('news').closest('section').hidden = !sample && !Edition.online;
+      if (Edition.online) {
+        $('rawLink').hidden=false;
+        $('rawLink').href=Workspace.url('intel',code);
+        $('news').nextElementSibling.textContent='标题主题仅作分类，点击查看原文。';
+      }
       Edition.label(d);
       const panel=$('compare').closest('section');
       if (!sample) $('watch').closest('section').after(panel);
       else $('details').closest('section').before(panel);
-      if (!sample) $('markerKey').innerHTML = p==='D' ? '<span>● 放量</span>' : '';
+      if (!sample || Edition.online) $('markerKey').innerHTML = p==='D' ? '<span>● 放量</span>' : '';
       else $('markerKey').innerHTML = '● 资讯　<span>● 放量</span>　<b>● 涨跌停候选</b>';
     }
     $('flowInfo').textContent = '加载中…';
@@ -749,6 +754,17 @@ async function load(next = code, p = period, auto = false) {
     Object.values(charts).forEach((c) => {
       if (c.getDom().offsetWidth) c.resize();
     });
+    if (window.Edition?.online) {
+      Edition.query('intel?code='+code,signal).then(r=>{
+        if(id!==seq||r.code!==code)return;
+        const items=r.items.slice(0,5).map(item=>{
+          const a=el('a',item.title,'newsLink');
+          a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
+          a.append(el('small',item.at+' · '+item.kind+' · '+item.topic));return a;
+        });
+        fill('news',items.length?items:[el('small','暂无可核验的资讯。')]);
+      }).catch(()=>{if(id===seq)$('news').textContent='资讯暂不可用，请稍后重试。'});
+    }
     if (window.Edition && !Object.hasOwn(window.marketCatalog,code)) return;
     api('flows?code=' + code, signal)
       .then((r) => {
@@ -760,6 +776,7 @@ async function load(next = code, p = period, auto = false) {
       .catch((e) => {
         if (id === seq) $('flowInfo').textContent = e.message;
       });
+    if(window.Edition?.online)return;
     api('news?code=' + code + '&period=' + period + '&limit=' + $('window').value, signal)
       .then((r) => {
         if (id !== seq) return;

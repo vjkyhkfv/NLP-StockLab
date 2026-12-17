@@ -154,5 +154,5 @@ window.Edition = (() => {
     document.body.append(box);
     box.showModal();
   }
-  return {accept, request, search, explain, online, label};
+  return {accept, request, search, explain, online, label, query};
 })();
