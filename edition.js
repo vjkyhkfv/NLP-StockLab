@@ -31,12 +31,25 @@ window.Edition = (() => {
   const endpoint = 'https://guanlan-quotes-ashare.bushybetta65.chatgpt.site/v1/';
   const online = location.protocol === 'https:' || location.protocol === 'http:';
   const latest = new Map();
+  const feedCache = new Map();
+  function headlines(code, force=false) {
+    const existing=feedCache.get(code);
+    if(!force && existing && Date.now()-existing.at<90000)return existing.promise;
+    const promise=query('intel?code='+code).then(data=>{
+      if(data.code!==code)throw Error('股票代码不匹配');
+      if(!data.sources.every(s=>s.ok))feedCache.delete(code);
+      return data;
+    }).catch(e=>{feedCache.delete(code);throw e});
+    if(feedCache.size>=8)feedCache.delete(feedCache.keys().next().value);
+    feedCache.set(code,{at:Date.now(),promise});
+    return promise;
+  }
   const coverage = online ? query('status').catch(()=>null) : Promise.resolve(null);
   function label(d) {
     const tag = document.querySelector('#board .tag');
     tag.title = '';
     if (!online || !['云端日线','分时查询'].includes(d.meta.status)) {
-      tag.textContent = '历史快照';
+      tag.textContent = online ? '连接中断 · 历史快照' : '离线 · 历史快照';
       return;
     }
     tag.textContent = '沪深京 A 股';
@@ -47,7 +60,7 @@ window.Edition = (() => {
     });
   }
   async function query(path, signal) {
-    const timer = AbortSignal.timeout(11000);
+    const timer = AbortSignal.timeout(path.startsWith('experiment?')?16000:11000);
     const res = await fetch(endpoint + path, {
       signal: signal ? AbortSignal.any([timer, signal]) : timer, credentials:'omit',
       referrerPolicy:'no-referrer', cache:'no-store'
@@ -77,13 +90,14 @@ window.Edition = (() => {
     const one=(k,s)=>query('quote?code='+k+key,s);
     if (!watchOnly && (!bench.has(key)||Date.now()-bench.get(key).at>90000))
       bench.set(key,{at:Date.now(),value:one('CSI300').catch(()=>null)});
-    const [d,index] = await Promise.all([one(code,signal),watchOnly?null:bench.get(key).value]);
+    const d = await one(code,signal);
+    const index=watchOnly?null:await Promise.race([bench.get(key).value,new Promise(resolve=>setTimeout(()=>resolve(null),1500))]);
     if (signal?.aborted) signal.throwIfAborted();
     if (d.code!==code || !d.rows?.length || d.period!==period) throw Error('未取得完整记录。');
     const mapping = new Map((index?.rows||[]).map(x=>[x.t,x.c]));
     for (const r of d.rows) r.index = mapping.get(r.t) ?? null;
     const meta={status:period==='D'?'云端日线':'分时查询',fetched:d.updated};
-    const result={...d,meta,adjustment:'不复权',volumeUnit:'股',observedAt:d.updated,history:d.rows.length,
+    const result={...d,meta,cloud:true,adjustment:'不复权',volumeUnit:'股',observedAt:d.updated,history:d.rows.length,
       benchmark:index?{name:'沪深300',source:index.source,meta:{status:meta.status}}:null,
       metrics:statistics(d.rows,period)};
     if (!watchOnly) latest.set(code+'-'+period,result);
@@ -112,7 +126,7 @@ window.Edition = (() => {
     signal?.throwIfAborted();
     if (route === 'news') return structuredClone(full.news);
     const n = period === '1' ? full.rows.length : Number(q.get('limit'));
-    return {...full, rows: structuredClone(full.rows.slice(-n)), metrics: full.windows[n]};
+    return {...full, cloud:false,meta:online?{...full.meta,status:'断源存档'}:full.meta, rows: structuredClone(full.rows.slice(-n)), metrics: full.windows[n]};
   }
   async function search(q) {
     if(online) {
@@ -154,5 +168,5 @@ window.Edition = (() => {
     document.body.append(box);
     box.showModal();
   }
-  return {accept, request, search, explain, online, label, query};
+  return {accept, request, search, explain, online, label, query, headlines};
 })();

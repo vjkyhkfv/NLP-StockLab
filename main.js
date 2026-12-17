@@ -90,7 +90,7 @@ function summary() {
     s = data.snapshot;
   const same = s?.time.slice(0, 10) === r.t.slice(0, 10);
   const current = quoteFor(data);
-  const remote = window.Edition?.online && !s;
+  const remote = data.cloud && !s;
   const firstToday = rows.find(x=>x.t.slice(0,10)===r.t.slice(0,10));
   const previousClose = remote && period !== 'D' && (firstToday !== rows[0] || firstToday.t.endsWith('09:31'))
     ? firstToday.previous : null;
@@ -701,6 +701,7 @@ async function load(next = code, p = period, auto = false) {
     status('读取 ' + next + ' 行情…');
   }
   try {
+    const feed=window.Edition?.online ? Edition.headlines(next).catch(()=>null) : null;
     const d = await api('market?code=' + next + '&period=' + p + '&limit=' + $('window').value, signal);
     if (seq !== id) return;
     code = next;
@@ -727,16 +728,21 @@ async function load(next = code, p = period, auto = false) {
       const sample=Object.hasOwn(window.marketCatalog,code);
       $('flowInfo').closest('section').hidden = !sample;
       $('news').closest('section').hidden = !sample && !Edition.online;
-      if (Edition.online) {
-        $('rawLink').hidden=false;
-        $('rawLink').href=Workspace.url('intel',code);
-        $('news').nextElementSibling.textContent='标题主题仅作分类，点击查看原文。';
-      }
+      $('rawLink').hidden=!Edition.online;
+      $('rawLink').href=Workspace.url('intel',code);
+      $('news').nextElementSibling.textContent=d.cloud?'按标题识别事件，点击标题查看原文。':'历史存档，日期和行情以各自标注为准。';
+      const notes=document.querySelectorAll('#board details.card p');
+      const stamp=Edition.online?'云端连接中断，已改用这只股票的历史快照。':'离线查看八只股票的历史快照。';
+      notes[0].textContent='价格以人民币计，不复权。红柱表示收盘高于开盘，绿柱表示低于开盘，灰柱表示持平。'+
+        (d.cloud?'日线在收盘后更新，分时与分钟线按需查询。公告与报道按个股获取。资金流与固定复盘只提供八只样本的历史存档。':stamp+'行情和资讯使用存档时间，不随市场更新。');
+      notes[2].textContent='日成交量达到前 20 日均量的两倍时标记放量。'+(d.cloud?
+        '日线蓝点为已对齐的资讯。没有明确时分的公告及 15:00 起发布的消息，归入下一根有效日线。放量与资讯重合时优先显示金点。':
+        '历史涨跌停候选按参考价或前收盘估算，需核对特殊交易规则。蓝点为历史资讯。');
       Edition.label(d);
       const panel=$('compare').closest('section');
       if (!sample) $('watch').closest('section').after(panel);
       else $('details').closest('section').before(panel);
-      if (!sample || Edition.online) $('markerKey').innerHTML = p==='D' ? '<span>● 放量</span>' : '';
+      if (d.cloud) $('markerKey').innerHTML = p==='D' ? '● 资讯　<span>● 放量</span>' : '';
       else $('markerKey').innerHTML = '● 资讯　<span>● 放量</span>　<b>● 涨跌停候选</b>';
     }
     $('flowInfo').textContent = '加载中…';
@@ -754,16 +760,34 @@ async function load(next = code, p = period, auto = false) {
     Object.values(charts).forEach((c) => {
       if (c.getDom().offsetWidth) c.resize();
     });
-    if (window.Edition?.online) {
-      Edition.query('intel?code='+code,signal).then(r=>{
-        if(id!==seq||r.code!==code)return;
-        const items=r.items.slice(0,5).map(item=>{
-          const a=el('a',item.title,'newsLink');
-          a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
-          a.append(el('small',item.at+' · '+item.kind+' · '+item.topic));return a;
-        });
-        fill('news',items.length?items:[el('small','暂无可核验的资讯。')]);
-      }).catch(()=>{if(id===seq)$('news').textContent='资讯暂不可用，请稍后重试。'});
+    if (d.cloud) {
+      function attach(r){
+        if(id!==seq||signal.aborted)return;
+        const missing=!r || r.sources.some(x=>!x.ok);
+        const nodes=[];
+        if(missing){
+          const b=el('button','重试资讯');
+          b.onclick=()=>{b.disabled=true;Edition.headlines(code,true).then(attach,()=>attach(null))};
+          nodes.push(el('small','部分资讯暂不可用。','note'),b);
+        }
+        if(r && r.code===code){
+          for(const row of d.rows)row.events=row.events.filter(x=>x!=='资讯');
+          news=r.items.map(x=>({...x,bar:p==='D'&&r.asof===d.asof?x.day:null,proof:x.source,tag:x.topic,pos:[],neg:[],score:0}));
+          for(const item of news){
+            const row=d.rows.find(x=>x.t===item.bar);
+            if(row&&!row.events.includes('资讯'))row.events.push('资讯');
+          }
+          if(p==='D'){plot(true);table()}
+          for(const item of news.slice(0,6)){
+            if(item.bar&&d.rows.some(x=>x.t===item.bar)){nodes.push(article(item));continue}
+            const a=el('a',item.title,'newsLink');
+            a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
+            a.append(el('small',item.at+' · '+item.kind+' · '+item.topic));nodes.push(a);
+          }
+        }
+        fill('news',nodes.length?nodes:[el('small','暂无可核验的资讯。')]);
+      }
+      feed.then(attach);
     }
     if (window.Edition && !Object.hasOwn(window.marketCatalog,code)) return;
     api('flows?code=' + code, signal)
@@ -776,7 +800,7 @@ async function load(next = code, p = period, auto = false) {
       .catch((e) => {
         if (id === seq) $('flowInfo').textContent = e.message;
       });
-    if(window.Edition?.online)return;
+    if(d.cloud)return;
     api('news?code=' + code + '&period=' + period + '&limit=' + $('window').value, signal)
       .then((r) => {
         if (id !== seq) return;

@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>观澜 · 研究 Agent</title><link rel="icon" href="./favicon.svg">
 <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./workspace.css">
-<script defer src="./catalog.js"></script><script defer src="./edition.js"></script><script defer src="./workspace.js"></script><script defer src="./echarts.min.js"></script>
+<script defer src="./catalog.js"></script><script defer src="./edition.js?v=20261217r2"></script><script defer src="./workspace.js?v=20261217r2"></script><script defer src="./echarts.min.js"></script>
 <style>
 [hidden]{display:none!important}body{margin:0;background:#f3f6fb;color:#162644}
 main{width:min(94%,1220px);margin:24px auto 64px;font:15px/1.65 'Segoe UI','Microsoft YaHei',sans-serif;font-variant-numeric:tabular-nums}
@@ -36,31 +36,79 @@ main #ask{width:100%;max-width:none;margin:0;display:flex;gap:10px;align-items:c
 #reply{margin-bottom:16px;padding:14px 18px;background:#e9f1ff;border-radius:12px}
 #answer{color:#2253bc}#signal{color:#2457cb;font-weight:600}
 @media(max-width:900px){.gridA{grid-template-columns:1fr;gap:12px}main article,main section{padding:17px}#plot{height:238px}#tips span{display:none}main{margin-top:15px}#forecast{gap:10px}#ask{gap:4px}#ask button{padding:0 12px}#ask input{font-size:14px}.noteA{font-size:12px}}
+
+main{font-size:16px}
+main .noteA,#tips button,#filters button,main small,#digest,#method,#outcomes td,#outcomes th{font-size:14px}
+main #ask{padding:10px 12px 10px 18px}
+#tips button{background:#fff;border:1px solid #d6e1f0}
+#tips #print{border:0;background:transparent;color:#2254c4}
+#forecast{gap:14px;background:linear-gradient(115deg,#edf3ff,#f6f9ff);border-color:#d1dfff}
+#forecast h2{font-size:22px}#target{font-size:34px}
+#range{font-size:20px}#figures{gap:8px;margin-bottom:9px}#figures strong{font-size:21px;color:#163f99}
+#actualCoverage{margin-top:14px;font-size:14px}#actualCoverage small{font-size:13px}
+.rail,.track{display:block;background:#e2eaf7;height:8px;border-radius:6px;position:relative;margin:9px 0 4px}
+.rail:after{content:"";position:absolute;left:80%;width:2px;top:-4px;height:16px;background:#14305c}
+.rail i,.track i{display:block;height:100%;background:#3863d4;border-radius:6px}
+#compareModels,#retry-intel,#retry-forecast{margin-top:12px;background:#f2f6ff;color:#204fad;font-size:14px;min-height:36px;height:auto;padding:7px 12px;white-space:normal}
+#compareModels{width:100%}#compareModels:disabled{opacity:.7}
+#fusion{font-size:14px}#fusion p{margin:12px 0 6px}#fusion a{display:block;padding:6px 0}
+.barRow{display:grid;grid-template-columns:78px 1fr 56px;gap:8px;align-items:center;min-height:30px}
+.barRow b{text-align:right}.barRow .track{margin:0}.barRow:nth-child(2) i{background:#8999b3}.barRow:nth-child(4) i{background:#068275}
+#outcomes{margin-top:16px;width:100%;border-collapse:collapse;table-layout:fixed}
+#outcomes td,#outcomes th{width:auto;overflow:visible;font-variant-numeric:tabular-nums}
+.eventCard{border-top:1px solid #e6ecf5;padding:13px 0}
+.newsA{padding:0;border:none}.eventCard .flexA{font-size:13px;gap:6px}.eventCard .flexA small{font-size:13px}
+.newsA b{font-size:16px;margin:6px 0}.notes{font-size:14px;color:#506584;margin-top:12px}.notes summary{cursor:pointer;color:#2158b7}
+#reply button{margin:6px}.gridA{align-items:start}.gridA:first-of-type{align-items:stretch}
+#validation{overflow:visible}#outcomes caption{text-align:left;color:#455e81;margin-bottom:9px;font-size:14px}#forecast{align-self:stretch}
+#printHead{display:none}
+#headlineFact a{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px;color:#163f85;font-weight:600}
+#headlineFact small{font-size:13px}
+#headlineFact{margin-top:auto}
+#forecast{gap:10px}
+#forecast h2{font-size:21px}
+#plot{height:310px}
+@media(max-width:900px){#plot{height:235px}}
+@media(max-width:620px){
+ main{width:94%}#question::placeholder{font-size:13px}#tips{gap:6px}#tips button{font-size:13px;padding:0 9px}#tips #print{display:none}
+ #outcomes td,#outcomes th{font-size:12px;padding:8px 0}#figures strong{font-size:18px} #figures div{padding:10px}
+ #forecast h2{font-size:20px}#forecast{gap:10px}#readingA{line-height:1.7}
+}
+@media print{
+ @page{size:A4;margin:12mm}
+ #workbar,#ask,#tips,#reply,main button,#market,#forecast>a,#filters,#method{display:none!important}
+ body{background:white}main{margin:0;width:100%;font-size:12px}#printHead{display:block;font-size:18px;margin-bottom:10px}
+ main section,main article{border:0;background:white;padding:5px;box-shadow:none}
+ .gridA{display:block;margin-bottom:5px}#plot{height:195px}.eventCard,.barRow,#actualCoverage,#forecast,#outcomes{break-inside:avoid}
+ .rail,.track{print-color-adjust:exact}#forecast{gap:5px}#forecast h2,#target,#range{font-size:17px}
+ .newsA small,main small,.noteA,#scoreA{font-size:12px}#validation{break-before:page}
+}
 </style>
 </head>
 <body>
 <header id="workbar" data-page="agent"></header>
 <main>
-<form id="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 2Q10 12 1 12Q10 12 10 22Q10 12 19 12Q10 12 10 2M19 1V8M15.5 4.5H22.5M19 16V22M16 19H22"/></svg>
+<div id="printHead">观澜 · 个股研究报告</div>
+<form id="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>
 <input id="question" maxlength="70" autocomplete="off" aria-label="研究问题" placeholder="输入股票代码、简称，或问这只股票的五日风险"><button>分析</button></form>
-<div id="tips"><button data-intent="公告">最新公告</button><button data-intent="报道">媒体报道</button><button data-intent="风险">五日风险</button><button data-intent="验证">预测表现</button><span class="noteA" id="coverage"></span></div>
+<div id="tips"><button data-intent="公告">最新公告</button><button data-intent="报道">媒体报道</button><button data-intent="风险">五日风险</button><button data-intent="验证">预测表现</button><span class="noteA" id="coverage"></span><button type="button" id="print" hidden>打印报告</button></div>
 <div id="reply" role="status" hidden></div>
 <div class="gridA">
-<section><div class="flexA"><h1><span id="stock"></span> <small id="symbol"></small></h1><a id="market" href="./">看 K 线 ↗</a></div>
+<section><div class="flexA"><h1><span id="stock"></span> <small id="symbol"></small></h1><a id="market" href="./">看 K 线</a></div>
 <div class="flexA"><span id="last">读取日线…</span><span class="noteA" id="stamp"></span></div><div id="plot" role="img" aria-label="近二十根日线与未来五个交易日的模型估计"></div>
 <div class="noteA" id="plotNote"></div></section>
 <article id="forecast" aria-live="polite"><div class="flexA"><strong id="signal">研究 Agent</strong><span class="tagA">未来 5 个交易日</span></div>
 <h2 id="verdict">核对历史行情…</h2><div id="estimate" hidden><div class="noteA">第五日估计收盘价</div><div class="flexA"><span id="target"></span><b id="changeA"></b></div></div>
 <div id="band" class="lineA" hidden><div class="noteA">第五日参考区间 · 目标覆盖率 80%</div><strong id="range"></strong></div><p id="readingA"></p>
-<a href="#validation">查看历史误差 ↓</a></article></div>
+<a href="#validation">查看历史误差</a><div id="headlineFact" class="lineA" hidden></div><button id="retry-forecast" hidden>重试预测</button></article></div>
 <div class="gridA">
 <section id="evidence"><div class="flexA"><h2>公告与报道</h2><small id="fresh"></small></div>
 <div id="digest" aria-live="polite">核对发布机构、日期和股票代码…</div>
-<div id="filters"><button class="on">全部</button><button>公告</button><button>报道</button></div>
-<div id="feed"></div><button id="moreNews" hidden>展开更多</button></section>
+<button id="retry-intel" hidden>重试资讯</button><div id="filters"><button class="on">全部</button><button>公告</button><button>报道</button></div>
+<div id="feed"></div><button id="moreNews" hidden>展开更多</button><details class="notes"><summary>如何对齐公告与行情</summary>按标题识别事件并保留原文。只有日期的公告和 15:00 起发布的消息，从下一根有效日线开始计入。对应日涨跌包含全天波动，不能据此确定消息的影响。来源均使用北京时间。</details></section>
 <section id="validation"><div class="flexA"><h2>预测验证</h2><small id="windows"></small></div>
-<div id="figures"></div><p class="noteA" id="scoreA"></p><table id="outcomes"></table>
-<details id="method"><summary>计算方法与局限</summary><p>基于最近至多 540 根不复权日线，以 1、5、10、20 日收益、波动、量比和振幅训练岭回归。每次只用当时已知的五日结果。验证按五个交易日向前滚动，最多使用 48 个互不重叠的窗口。误差为第五日涨跌幅的平均绝对误差，基准假设收盘价不变。</p><p>满 12 个窗口后用历史绝对误差的分位数估计区间。目标覆盖率不代表上涨概率。除权、停复牌及突发消息可能放大误差。资讯按标题归类，独立于价格模型，不把后来发布的消息加入历史预测。</p></details>
+<div id="figures"></div><p class="noteA" id="scoreA"></p><div id="actualCoverage"></div><button id="compareModels" hidden>加入公告，比较三组误差</button><div id="fusion" aria-live="polite"></div><table id="outcomes"></table>
+<details id="method"><summary>计算方法与局限</summary><p>基于最近至多 540 根不复权日线，以 1、5、10、20 日收益、波动、量比和振幅训练岭回归。每次只用当时已知的五日结果。验证按五个交易日向前滚动，最多使用 48 个互不重叠的窗口。误差为第五日涨跌幅的平均绝对误差，基准假设收盘价不变。</p><p>满 12 个窗口后用历史绝对误差的分位数估计区间。目标覆盖率不代表上涨概率。除权、停复牌及突发消息可能放大误差。上方主预测仅使用量价。公告对照实验在相同的较短日期区间重新训练，误差可能与主模型不同。</p></details>
 </section></div>
 <p class="noteA">课程研究演示 · 基于已完成交易日，不复权 · 模型估计仅用于验证，不构成投资建议。</p>
 </main>
@@ -75,7 +123,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  let pred,news,chosen='全部',expanded=false;
  $('symbol').textContent=code;
  $('market').href='./?code='+code;
- const load=(kind)=>Edition.query(kind+'?code='+code).then(r=>{
+ const load=(kind,signal)=>Edition.query(kind+'?code='+code,signal).then(r=>{
   if(r.code!==code)throw Error('股票代码未匹配');
   Workspace.sync(r.code,r.name);set('stock',r.name);
   $('question').placeholder='问'+r.name+'的公告、五日风险，或输入另一只股票';
@@ -83,7 +131,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
  Edition.query('status').then(s=>set('coverage','沪深京 '+s.count+' 只 · 日线截至 '+s.asof)).catch(()=>{});
  function renderPrice(d){
-  pred=d;set('last',price(d.price)+' 元');set('stamp',d.source+' · '+d.asof+' 收盘');
+  pred=d;$('print').hidden=false;document.title=d.name+' '+code+' · 个股研究报告 · '+d.asof;set('last',price(d.price)+' 元');set('stamp',d.source+' · '+d.asof+' 收盘');
   const p=d.path||[],h=d.history,n=h.length;
   const xs=h.map(r=>r[0].slice(5)).concat(p.map((_,i)=>'T+'+(i+1)));
   const ahead=Array(n-1).fill(null),forecast=[...ahead,d.price,...p.map(x=>x.price)];
@@ -93,7 +141,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    series.push({name:'下界',type:'line',data:[...ahead,d.price,...p.map(x=>x.low)],stack:'band',silent:true,symbol:'none',lineStyle:{opacity:0},tooltip:{show:false}},
     {name:'宽度',type:'line',data:[...ahead,0,...p.map(x=>x.high-x.low)],stack:'band',silent:true,symbol:'none',lineStyle:{opacity:0},areaStyle:{color:'#d7e4ff'},tooltip:{show:false}});
   }
-  const chart=echarts.init($('plot'));
+  chart=echarts.init($('plot'));
   chart.setOption({animation:false,grid:{left:2,right:17,top:44,bottom:9,containLabel:true},legend:{left:0,top:6,data:series.slice(0,p.length?2:1).map(x=>x.name)},tooltip:{trigger:'axis',confine:true,formatter:args=>{
     const i=args[0].dataIndex,x=p[i-n];return i<n?h[i][0]+'　'+price(h[i][1])+' 元':xs[i]+'　'+price(x.price)+' 元'+(x.low==null?'':'<br>区间 '+price(x.low)+' – '+price(x.high));
   }},xAxis:{type:'category',boundaryGap:false,data:xs,axisLine:{show:false},axisTick:{show:false},axisLabel:{hideOverlap:true,color:'#627699',interval:Math.max(1,Math.floor(n/7)),showMaxLabel:true}},yAxis:{type:'value',scale:true,splitLine:{lineStyle:{type:'dashed',color:'#e4ebf6'}},axisLabel:{color:'#627699'}},series});
@@ -107,78 +155,212 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(t.low!=null){
    $('band').hidden=false;set('range',price(t.low)+' – '+price(t.high)+' 元');
    const mixed=t.low<=d.price&&t.high>=d.price;
-   set('verdict',mixed?'参考区间跨过当前收盘价':rising?'参考区间高于当前收盘价':'参考区间低于当前收盘价');
-   set('readingA',mixed?'从 '+price(d.price)+' 元出发，参考区间下沿为 '+pct(t.low/d.price-1)+'，上沿为 '+pct(t.high/d.price-1)+'。历史误差足以改变涨跌方向。':'区间来自历史误差，不能排除反向波动。');
+   set('verdict',mixed?(stats && Math.abs(t.change)<stats.mae?'预估变动小于历史平均误差':'参考区间包含上涨和下跌'):rising?'参考区间高于当前收盘价':'参考区间低于当前收盘价');
+   set('readingA',mixed?'相对当前收盘价，区间从 '+pct(t.low/d.price-1)+' 到 '+pct(t.high/d.price-1)+'，上涨和下跌都有可能。':'区间来自历史误差，不能排除反向波动。');
   }else{
    set('verdict','历史窗口有限');set('readingA','不足 12 个完整验证窗口，仅展示模型点估计。');
   }
   if(!stats){set('scoreA','尚无完整的五日验证窗口。');return}
-  set('windows',stats.windows+' 个五日窗口');
-  for(const [label,v] of [['模型平均误差',stats.mae],['价格不变基准',stats.baseline]]){
+  set('windows',stats.windows+' 个五日窗口');renderCoverage(stats);trigger.hidden=d.count<150;
+  for(const [label,v] of [['量价模型误差',stats.mae],['价格不变误差',stats.baseline]]){
     const node=make('div','');node.append(make('small',label),make('strong',(v*100).toFixed(2)+' 个百分点'));$('figures').append(node);
   }
   set('scoreA',stats.mae>=stats.baseline?'本组历史验证中，模型未优于价格不变基准。':'本组历史验证中，模型平均误差较低，未来表现仍有不确定性。');
-  const table=$('outcomes');
+  const table=$('outcomes');table.createCaption().textContent='最近 '+d.folds.length+' 组五日涨跌幅';
   for(const [i,vals] of [['起点','到期','估计','实际'],...d.folds.map(r=>[r.start.slice(2),r.end.slice(2),pct(r.pred),pct(r.actual)])].entries()){
     const tr=table.insertRow();for(const x of vals)tr.append(make(i?'td':'th',x))
   }
  }
+
+ const controllers=new Map();
+ let chart,asked=0,pendingRisk=false;
+ function renderCoverage(stats){
+  const x=stats.interval,box=$('actualCoverage');
+  box.replaceChildren();
+  if(!x?.total){
+   box.append(make('span','至少 13 个完整窗口后才可核对区间覆盖率。','noteA'));return;
+  }
+  const pct=(x.rate*100).toFixed(1)+'%';
+  const row=make('div','','flexA');
+  row.append(make('b','区间实测覆盖率 '+pct),make('small',x.hits+' / '+x.total+' 次'));
+  const rail=make('div','','rail'),bar=make('i','');bar.style.width=pct;rail.append(bar);
+  box.append(row,rail,make('small','竖线为 80% 目标 · 前 12 个窗口用于初始校准'));
+ }
+ const trigger=$('compareModels');
+ trigger.onclick=async()=>{
+   const snapshot=pred;
+   if(!snapshot?.stats||trigger.disabled)return;
+   trigger.disabled=true;trigger.textContent='对齐公告日期…';
+   const out=$('fusion');
+   out.replaceChildren();
+   try{
+    const x=await Edition.query('experiment?code='+code);
+    if(x.code!==code||x.asof!==snapshot.asof||pred!==snapshot)throw Error('交易日变化');
+    if(x.reason){
+      out.append(make('p',x.reason,'noteA'));trigger.hidden=!x.retry;return;
+    }
+    if(x.truncated)out.append(make('small','部分旧公告页未返回，仅使用连续完整的近期记录。'));
+    const kind=x.joint<x.market?'降低':'增加';
+    const delta=Math.abs(x.joint-x.market)*100;
+    out.append(make('p',delta<.005?'加入公告后，两组平均误差相近。':'加入公告后，平均误差'+kind+' '+delta.toFixed(2)+' 个百分点。'));
+    const max=Math.max(.0001,x.baseline,x.market,x.joint);
+    for(const [label,v] of [['价格不变',x.baseline],['仅量价',x.market],['量价与公告',x.joint]]){
+     const line=make('div','','barRow'),rail=make('div','','track'),ink=make('i','');
+     ink.style.width=(v/max*100)+'%';rail.append(ink);line.append(make('span',label),rail,make('b',(v*100).toFixed(2)));out.append(line);
+    }
+    out.append(make('small','单位为百分点，越低越好。'+x.first+' 至 '+x.asof+' 共 '+x.count+' 根日线、'+x.events+' 份公告，同一组 '+x.windows+' 个窗口。'));
+    const docs=make('details','','notes');
+    docs.append(make('summary','公告如何进入模型'),make('p','单独重训两组模型，使用相同的公告与价格重叠期。按公告日期归入严格晚于该日的首根有效日线，按主题统计最近五根日线的公告，越近权重越高。结果仅用于回顾，不替换上方量价预测。历史列表可能修订，不能还原当时的完整信息集。'));
+    for(const item of x.examples){
+      const a=make('a',item.at+' 披露，'+item.effective+' 起计入 · '+item.title);
+      a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';docs.append(a);
+    }
+    out.append(docs);trigger.hidden=true;
+   }catch{out.append(make('p','公告历史暂不可用或已跨交易日。主预测不受影响，请稍后再试。','noteA'))}
+   finally{trigger.disabled=false;trigger.textContent='重新比较'}
+ };
  function drawNews(){
   const items=news.items.filter(x=>chosen==='全部'||x.kind===chosen);
   const box=$('feed');box.replaceChildren();
   for(const x of items.slice(0,expanded?20:5)){
-   const a=make('a','','newsA');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';
-   const after=x.at.slice(0,10)>news.asof||(x.at.length>10&&x.at>news.asof+' 15:00');
-   a.append(make('span',x.topic,'tagA'),make('small','　'+x.kind+' · '+x.at+(after?' · 收盘后':'')),make('b',x.title+' ↗'),make('small',x.source));box.append(a);
+   const entry=make('div','','eventCard'),a=make('a','','newsA');a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';
+   a.append(make('span',x.topic,'tagA'),make('small','　'+x.kind+' · '+x.at+' · '+x.source),make('b',x.title));
+   entry.append(a);
+   const row=make('div','','flexA');row.append(make('small',x.phase==='仅有日期'?'未披露时分 · 从下一交易日计入':(x.afterCut?'晚于本次收盘':x.phase)));
+   if(x.day&&x.move!=null){
+    const jump=make('a',x.day.slice(5)+' 对应日涨跌 '+pct(x.move));
+    jump.href='./?code='+code+'&period=D&limit=240&bar='+x.day;
+    jump.title='在行情看板查看对应日线';row.append(jump);
+   }else if(x.afterCut)row.append(make('small','等待后续日线'));
+   entry.append(row);box.append(entry);
   }
-  if(!items.length)box.append(make('p','当前没有可核验的对应记录。','noteA'));
+  if(!items.length)box.append(make('p',news.sources.some(x=>!x.ok&&(x.kind===chosen||chosen==='全部'))?'当前来源暂不可用。':'当前没有可核验的对应记录。','noteA'));
   $('moreNews').hidden=items.length<=5;set('moreNews',expanded?'收起':'查看全部 '+items.length+' 条');
-  for(const btn of $('filters').children)btn.classList.toggle('on',btn.textContent===chosen);
+  for(const btn of $('filters').children){
+   btn.classList.toggle('on',btn.textContent===chosen);btn.setAttribute('aria-pressed',btn.textContent===chosen);
+  }
+  const summary=$('digest');
+  const after=items.filter(x=>x.afterCut&&x.phase!=='仅有日期').length;
+  const missing=items.filter(x=>x.phase==='仅有日期').length;
+  const topics={};
+  for(const x of items)if(x.topic!=='其他动态')topics[x.topic]=(topics[x.topic]||0)+1;
+  const lead=Object.entries(topics).sort((a,b)=>b[1]-a[1])[0];
+  const head=lead?(chosen==='全部'?'其中':chosen+'中')+lead[0]+' '+lead[1]+' 条。':'';
+  summary.textContent=news.sources.map(x=>x.kind+(x.ok?' '+x.count+' 条':'暂不可用')).join('，')+'。'+head+
+    (after?after+' 条晚于收盘截点。':'')+(missing?missing+' 条仅有日期。':'');
  }
  function renderNews(d){
-  news=d;set('fresh','查询于 '+d.updated.slice(5,16).replace('T',' '));
-  const counts={};
-  for(const x of d.items)if(x.topic!=='其他动态')counts[x.topic]=(counts[x.topic]||0)+1;
-  let top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v])=>k+' '+v+' 条').join('、');
-  set('digest',d.sources.map(x=>x.kind+(x.ok?' '+x.count+' 条':'暂不可用')).join('，')+'。'+(top?'标题主要涉及'+top+'。':'')+'仅按标题归类，未计入价格预测。');
+  news=d;
+  const lead=d.items.find(x=>['监管与诉讼','经营风险','回购终止','业绩预告','重大事项','产品审批','订单与合同','交易异动','回购进展','股份回购'].includes(x.topic))||d.items[0];
+  const fact=$('headlineFact');fact.replaceChildren();fact.hidden=!lead;
+  if(lead){
+   const a=make('a',lead.title);
+   a.href=lead.url;a.target='_blank';a.rel='noopener noreferrer';
+   fact.append(make('small',lead.topic+' · '+lead.at+(lead.phase==='仅有日期'?' · 时间未明':lead.afterCut?' · 收盘后':'')),a);
+  }
+  set('fresh','查询于 '+d.updated.slice(5,16).replace('T',' '));
+  $('retry-intel').hidden=d.sources.every(x=>x.ok);
   drawNews();
  }
  function filter(t){chosen=t;expanded=false;if(news)drawNews()}
  $('filters').onclick=e=>{if(e.target.tagName==='BUTTON')filter(e.target.textContent)};
  $('moreNews').onclick=()=>{expanded=!expanded;drawNews()};
- function go(id){$(id).scrollIntoView({block:'start'});Workspace.active(id==='validation'?'study':id==='evidence'?'intel':'agent')}
+ function go(id){
+
+   if(id==='agent')window.scrollTo(0,0);
+   else $(id).scrollIntoView({block:'start'});
+   Workspace.active(id==='validation'?'study':id==='evidence'?'intel':'agent');
+ }
+ $('question').addEventListener('input',()=>{asked++;$('reply').hidden=true});
+ function showRisk(){
+  if(!pred){pendingRisk=true;msg($('retry-forecast').hidden?'正在核对收盘数据。':$('verdict').textContent);return}
+  pendingRisk=false;
+  msg(pred.name+' · '+$('verdict').textContent+'。'+$('readingA').textContent+' '+$('scoreA').textContent);
+ }
  function focus(t){
+  pendingRisk=false;
+  $('reply').hidden=true;
   if(t==='公告'||t==='报道'){filter(t);go('evidence')}
   else if(t==='验证')go('validation');
-  else{window.scrollTo(0,0);Workspace.active('agent');msg($('stock').textContent+' · '+$('verdict').textContent+'。'+$('readingA').textContent+' '+$('scoreA').textContent)}
+  else if(t==='风险'){go('agent');showRisk()}
+  else go('agent');
  }
- $('tips').onclick=e=>{if(e.target.dataset.intent)focus(e.target.dataset.intent)};
+ $('tips').onclick=e=>{if(e.target.dataset.intent){asked++;focus(e.target.dataset.intent)}};
+ function pick(id,intent){
+  if(id===code){focus(intent);return}
+  Workspace.select(id);location.assign('./agent.html?code='+id+(intent?'&focus='+encodeURIComponent(intent):''));
+ }
+ function choose(rows,intent){
+  msg('请选择要分析的股票');
+  for(const r of rows){
+    const b=make('button',r.name+' '+r.code);b.type='button';b.onclick=()=>pick(r.code,intent);$('reply').append(b);
+  }
+ }
  $('ask').onsubmit=async e=>{
   e.preventDefault();
-  const q=$('question').value.trim();
+  const q=$('question').value.trim().normalize('NFKC'),ticket=++asked;
   if(!q)return Workspace.open();
-  const intent=/公告|披露/.test(q)?'公告':/报道|新闻|资讯|消息/.test(q)?'报道':/历史|验证|表现|准确/.test(q)?'验证':'风险';
-  const id=q.match(/(?<!\d)\d{6}(?!\d)/)?.[0];
-  const key=q.replace(/请|分析|查询|看看|最新|最近|未来|五日|5日|风险|公告|披露|报道|新闻|消息|资讯|历史|预测|验证|表现|准确|股价|走势|怎么样|有哪些|的|[，。？?\s]/g,'');
-  let picked=id;
-  if(!id&&key&&key!==$('stock').textContent.replaceAll(' ','')){
-   const rows=await Edition.search(key),exact=rows.find(r=>r.name.replaceAll(' ','')===key);
-   picked=exact?.code||(rows.length===1?rows[0].code:null);
-   if(!picked){msg('请用六位股票代码或完整简称，可查询公告、报道、五日风险与预测表现。');return}
+  const intent=/验证|表现|准确|误差|覆盖率/.test(q)?'验证':/公告|披露/.test(q)?'公告':/报道|新闻|资讯|消息/.test(q)?'报道':/风险|预测|走势|涨跌|未来/.test(q)?'风险':'';
+  const ids=Array.from(new Set(q.match(/(?<!\d)\d{6}(?!\d)/g)||[]));
+  if(ids.length>1){choose(ids.map(code=>({code,name:''})),intent);return}
+  if(ids.length)return pick(ids[0],intent);
+  const key=q.replace(/\s+/g,'').replace(/^(?:请|帮我|分析|查询|看看|查一下|我想看|最新|最近|关于|查看)+/,'')
+    .replace(/(?:的|未来|近期|最近|最新|五日|五天|5日|风险|公告|披露|报道|新闻|消息|资讯|历史|预测|验证|表现|准确|股价|走势|涨跌|误差|覆盖率|怎么样|有哪些|如何|吗|[，。？?])+$/g,'');
+  if(!key||/^(这只股票|这只股|它|该股|当前股票)$/.test(key)){
+   if(intent)focus(intent);else msg('请提供股票代码或简称。');return;
   }
-  if(picked&&picked!==code){Workspace.select(picked);location.assign('./agent.html?code='+picked+'&focus='+encodeURIComponent(intent));return}
-  focus(intent);
+  if(key===$('stock').textContent.replaceAll(' ',''))return focus(intent);
+  msg('正在匹配股票…');
+  try{
+   const phrase=await Edition.query('search?match=phrase&q='+encodeURIComponent(q));
+   if(ticket!==asked)return;
+   const compact=v=>v.name.replace(/\s+/g,'').toLowerCase();
+   const hits=phrase.filter(r=>!phrase.some(other=>other!==r&&compact(other).length>compact(r).length&&compact(other).includes(compact(r))));
+   const rows=hits.length?hits:await Edition.search(key);
+   const exact=rows.filter(r=>compact(r)===key.toLowerCase());
+   if(ticket===asked&&exact.length===1&&hits.length<2)return pick(exact[0].code,intent);
+   if(ticket!==asked)return;
+   if(!rows.length){msg('没有找到对应股票。请用六位代码或完整简称。');return}
+   if(rows.length>1){choose(rows,intent);return}
+   pick(rows[0].code,intent);
+  }catch{if(ticket===asked)msg('暂时无法检索股票，可直接输入六位代码。')}
  };
  function nav(){
-  if(location.hash==='#evidence')go('evidence');
-  else if(location.hash==='#validation')go('validation');
-  else Workspace.active('agent');
+  asked++;pendingRisk=false;
+  go(location.hash==='#evidence'?'evidence':location.hash==='#validation'?'validation':'agent');
  }
  window.addEventListener('hashchange',nav);
- const failure=(id,err)=>{set(id,err.message.includes('代码')?err.message:'数据源暂不可用，请稍后刷新。');const b=make('button','重试');b.onclick=()=>location.reload();$(id).append(' ',b)};
- Promise.all([load('forecast').then(renderPrice).catch(e=>{set('last','—');failure('verdict',e)}),load('intel').then(renderNews).catch(e=>failure('digest',e))]).then(()=>{
-   const t=params.get('focus');if(t&&!location.hash)focus(t);else if(location.hash)nav();
- });
+ async function refresh(kind){
+   controllers.get(kind)?.abort();
+   const ctl=new AbortController();controllers.set(kind,ctl);
+   const isNews=kind==='intel',retry=$('retry-'+kind);
+   retry.disabled=true;
+   const status=isNews?'digest':'verdict';
+   set(status,isNews?'正在核对公告和报道…':'正在核对历史行情…');
+   try{
+    const data=await load(kind,ctl.signal);
+    if(ctl.signal.aborted)return;
+    retry.hidden=true;
+    if(isNews)renderNews(data);
+    else{renderPrice(data);if(pendingRisk)showRisk()}
+   }catch(err){
+    if(ctl.signal.aborted)return;
+    retry.hidden=false;
+    set(status,err.message.includes('代码')?err.message:'数据源暂不可用。可单独重试。');
+    if(!isNews){set('last','—');if(pendingRisk)msg($('verdict').textContent)}
+    else if(news)set('fresh','保留上次结果 · '+news.updated.slice(5,16).replace('T',' '));
+   }finally{if(!ctl.signal.aborted)retry.disabled=false}
+ }
+ for(const kind of ['forecast','intel']){
+  $('retry-'+kind).onclick=()=>refresh(kind);
+  refresh(kind);
+ }
+ if(location.hash)nav();else if(params.has('focus'))focus(params.get('focus'));
+ window.addEventListener('pagehide',()=>{asked++;for(const ctl of controllers.values())ctl.abort()});
+ window.addEventListener('pageshow',e=>{if(e.persisted){if(!pred)refresh('forecast');if(!news)refresh('intel')}});
+ window.addEventListener('beforeprint',()=>chart?.resize({width:660,height:195}));
+ window.addEventListener('afterprint',()=>chart?.resize({width:'auto',height:'auto'}));
+ $('print').onclick=()=>window.print();
 });
 </script>
 </body></html>

@@ -7,9 +7,9 @@
     <link rel="icon" href="./favicon.svg" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./workspace.css" />
-    <script defer src="./catalog.js"></script><script defer src="./edition.js"></script><script defer src="./workspace.js"></script>
+    <script defer src="./catalog.js"></script><script defer src="./edition.js?v=20261217r2"></script><script defer src="./workspace.js?v=20261217r2"></script>
     <script defer src="./echarts.min.js"></script>
-    <script defer src="./main.js"></script>
+    <script defer src="./main.js?v=20261217r2"></script>
   <style>
 aside #stats {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 aside #compareLabel {display:block;line-height:1.6;margin-top:5px}
@@ -155,7 +155,7 @@ aside .bar:has(#compareLabel) {display:block}
         <summary>指标口径与数据说明</summary>
         <p>
           价格为人民币、不复权。分时展示所选交易日每分钟收盘价，其余周期为 K
-          线。图中蓝点为资讯、金点为放量、紫点为涨跌停相关标记。成交量按股计，红色表示收盘高于开盘，绿色表示低于开盘，灰色表示持平。联网版按代码读取云端日线和分时，日线在收盘后更新。离线样本、资金流、资讯和预测复盘为八只股票的历史存档，以各处标注日期为准。
+          线。图中蓝点为资讯、金点为放量、紫点为涨跌停相关标记。成交量按股计，红色表示收盘高于开盘，绿色表示低于开盘，灰色表示持平。联网版按代码查询日线、分时、公告及报道。离线行情、资金流和固定复盘提供八只股票的历史存档。
         </p>
         <p>
           MA 为收盘价简单移动平均。BOLL 为 20 期均值 ± 2 倍总体标准差。MACD 采用 12、26、9，柱为 2 × (DIF −
