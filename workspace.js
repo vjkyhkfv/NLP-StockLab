@@ -125,6 +125,7 @@ window.Workspace = (() => {
     if (name) save('recent', [{ code, name }, ...recent.filter((x) => x.code !== code)].slice(0, 6));
     for (const link of root.querySelectorAll('[data-dest]')) link.href = url(link.dataset.dest, code);
     root.querySelector('.worklogo').href = url('agent', code);
+    if (edition) el('experiment').hidden = !Object.hasOwn(window.marketCatalog,code) && location.hash!=='#replay';
     active(page === 'market' && location.hash === '#replay' ? 'replay' : page);
   }
   function select(code, broadcast = true) {
@@ -155,7 +156,7 @@ window.Workspace = (() => {
   });
   let choosePeer = null;
   function pick(code) {
-    if (edition && !Object.hasOwn(window.marketCatalog,code)) {
+    if (edition && !edition.online && !Object.hasOwn(window.marketCatalog,code)) {
       el('pickNote').textContent = '该代码未收录，请选择列表中的八只股票。';
       return;
     }
@@ -198,7 +199,7 @@ window.Workspace = (() => {
     const all = [...get('recent', []), ...Object.entries(samples).map(([code, name]) => ({ code, name }))];
     draw(
       all.filter((r, i) => all.findIndex((x) => x.code === r.code) === i).slice(0, 10),
-      edition ? '收盘存档 · 8 只股票' : '最近浏览与常用股票',
+      edition ? (edition.online ? '输入代码或简称查询沪深京 A 股' : '收盘存档 · 8 只股票') : '最近浏览与常用股票',
     );
   }
   async function lookup(commit = false) {
@@ -209,7 +210,7 @@ window.Workspace = (() => {
     draw([], '正在查找…');
     try {
       let rows;
-      if (edition) rows = edition.search(q);
+      if (edition) rows = await edition.search(q);
       else {
         const r = await fetch('/api/search?q=' + encodeURIComponent(q));
         if (!r.ok) throw Error();

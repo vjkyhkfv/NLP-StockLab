@@ -117,7 +117,7 @@ function summary() {
   const chartStatus =
     (r.isClosed ? '图表截至 ' : '形成中 · 周期结束 ') + data.asof + ' · ' + data.meta.status;
   const tickStale = data.tickMeta?.status === '断源存档';
-  const quoteStatus = window.Edition ? '存档快照 ' + s.time : current
+  const quoteStatus = window.Edition ? (s ? '存档快照 ' + s.time : '采集于 ' + data.observedAt) : current
     ? '腾讯快照 ' + s.time.slice(5) + ' · 报价距抓取约 ' + s.ageSeconds + ' 秒 · ' + data.tickMeta.status
     : tickStale
       ? '快照断源 · 显示图表价格'
@@ -713,6 +713,12 @@ async function load(next = code, p = period, auto = false) {
     $('error').hidden = true;
     $('window').disabled = p === '1';
     document.querySelectorAll('[data-p]').forEach((b) => b.classList.toggle('on', p === b.dataset.p));
+    if(window.Edition) {
+      const sample=Object.hasOwn(window.marketCatalog,code);
+      $('flowInfo').closest('section').hidden = !sample;
+      $('news').closest('section').hidden = !sample;
+      Edition.label(d);
+    }
     $('flowInfo').textContent = '加载中…';
     $('flowLabel').textContent = '';
     $('flowDate').textContent = '';
@@ -728,6 +734,7 @@ async function load(next = code, p = period, auto = false) {
     Object.values(charts).forEach((c) => {
       if (c.getDom().offsetWidth) c.resize();
     });
+    if (window.Edition && !Object.hasOwn(window.marketCatalog,code)) return;
     api('flows?code=' + code, signal)
       .then((r) => {
         if (id === seq) {
@@ -810,7 +817,7 @@ async function load(next = code, p = period, auto = false) {
 }
 Workspace.onPick((k) => {
   if (!$('lab').hidden) {
-    location.assign(Workspace.url('replay', k));
+    location.assign(Workspace.url(window.Edition && !Object.hasOwn(window.marketCatalog,k) ? 'market' : 'replay', k));
     return;
   }
   load(k);
@@ -1160,6 +1167,7 @@ window.addEventListener('popstate', () => {
   if (new URLSearchParams(location.search).get('code') !== code) location.reload();
   else showLab(location.hash === '#replay');
 });
+if (window.Edition?.online) $('reload').hidden = false;
 if (!window.Edition) setInterval(() => {
   const cn = new Date(Date.now() + 8 * 3600000),
     m = cn.getUTCHours() * 60 + cn.getUTCMinutes();

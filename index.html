@@ -11,6 +11,7 @@
     <script defer src="./echarts.min.js"></script>
     <script defer src="./main.js"></script>
   <style>
+#workbar [hidden], #content section[hidden] {display:none!important}
 #reading {max-width:min(440px,90vw);border:1px solid #dae4f5;border-radius:18px;padding:26px;color:#13243e;font:16px/1.7 system-ui,sans-serif}
 #reading::backdrop {background:#13243e50}
 #reading h2 {font-size:20px} #reading button {width:100%;color:white;background:#2458d3}
@@ -21,7 +22,7 @@
       <div class="bar top">
         <div class="row">
           <h1>行情看板</h1>
-          <span class="tag">A 股 · 历史快照</span>
+          <span class="tag">A 股</span>
         </div>
         <div class="row tools">
           <span id="status" role="status"></span
@@ -150,8 +151,8 @@
       <details class="card pad">
         <summary>指标口径与数据说明</summary>
         <p>
-          价格为人民币、不复权。分时展示存档交易日每分钟收盘价，其余周期为 K
-          线。图中蓝点为资讯、金点为放量、紫点为涨跌停相关标记。成交量按股计，红色表示收盘高于开盘，绿色表示低于开盘，灰色表示持平。本页使用收盘后采集的真实历史行情，覆盖 8 只股票。联网查询与研究 Agent 见完整源码。
+          价格为人民币、不复权。分时展示所选交易日每分钟收盘价，其余周期为 K
+          线。图中蓝点为资讯、金点为放量、紫点为涨跌停相关标记。成交量按股计，红色表示收盘高于开盘，绿色表示低于开盘，灰色表示持平。联网版按代码读取云端日线和分时，日线在收盘后更新。离线样本、资金流、资讯和预测复盘为八只股票的历史存档，以各处标注日期为准。
         </p>
         <p>
           MA 为收盘价简单移动平均。BOLL 为 20 期均值 ± 2 倍总体标准差。MACD 采用 12、26、9，柱为 2 × (DIF −
