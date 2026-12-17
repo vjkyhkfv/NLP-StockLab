@@ -11,6 +11,9 @@
     <script defer src="./echarts.min.js"></script>
     <script defer src="./main.js"></script>
   <style>
+aside #stats {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+aside #compareLabel {display:block;line-height:1.6;margin-top:5px}
+aside .bar:has(#compareLabel) {display:block}
 #workbar [hidden], #content section[hidden] {display:none!important}
 #reading {max-width:min(440px,90vw);border:1px solid #dae4f5;border-radius:18px;padding:26px;color:#13243e;font:16px/1.7 system-ui,sans-serif}
 #reading::backdrop {background:#13243e50}

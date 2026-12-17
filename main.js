@@ -90,8 +90,12 @@ function summary() {
     s = data.snapshot;
   const same = s?.time.slice(0, 10) === r.t.slice(0, 10);
   const current = quoteFor(data);
+  const remote = window.Edition?.online && !s;
+  const firstToday = rows.find(x=>x.t.slice(0,10)===r.t.slice(0,10));
+  const previousClose = remote && period !== 'D' && (firstToday !== rows[0] || firstToday.t.endsWith('09:31'))
+    ? firstToday.previous : null;
   const price = current ? s.price : r.c,
-    prev = current || same ? s.prev : period === 'D' ? r.ref || r.previous : null;
+    prev = current || same ? s.prev : period === 'D' ? r.ref || r.previous : previousClose;
   $('rawLink').href = Workspace.url('intel', code);
   $('name').textContent = data.name;
   $('code').textContent = code;
@@ -108,11 +112,17 @@ function summary() {
     metric(bar + '开盘', fmt(values.o)),
     metric(bar + '最高', fmt(values.h), 'up'),
     metric(bar + '最低', fmt(values.l), 'down'),
-    metric('昨收', fmt(prev)),
+    metric(remote && !prev ? '上根收盘' : '昨收', fmt(prev ?? r.previous)),
     metric(bar + '成交量', values.v == null ? '—' : unit(values.v) + '股'),
+    ...(remote ? [
+      metric('振幅' + (period==='D' ? '' : '（本柱）'), r.previous ? pct((r.h-r.l)/r.previous).replace('+','') : '—'),
+      metric('前20期均量比', r.ratio != null ? fmt(r.ratio)+' 倍' : '—'),
+      metric('偏离 MA20', r.ma20 ? pct(price/r.ma20-1) : '—', tone(price-r.ma20)),
+    ] : [
     metric(bar + '成交额', unit(values.amount ?? (period === 'D' && same ? s.amount : null))),
     metric('日换手率', (current || same) && s.turnover != null ? fmt(s.turnover) + '%' : '—'),
     metric('涨停 / 跌停', current || same ? fmt(s.upper) + ' / ' + fmt(s.lower) : '—'),
+    ]),
   ]);
   const chartStatus =
     (r.isClosed ? '图表截至 ' : '形成中 · 周期结束 ') + data.asof + ' · ' + data.meta.status;
@@ -718,6 +728,11 @@ async function load(next = code, p = period, auto = false) {
       $('flowInfo').closest('section').hidden = !sample;
       $('news').closest('section').hidden = !sample;
       Edition.label(d);
+      const panel=$('compare').closest('section');
+      if (!sample) $('watch').closest('section').after(panel);
+      else $('details').closest('section').before(panel);
+      if (!sample) $('markerKey').innerHTML = p==='D' ? '<span>● 放量</span>' : '';
+      else $('markerKey').innerHTML = '● 资讯　<span>● 放量</span>　<b>● 涨跌停候选</b>';
     }
     $('flowInfo').textContent = '加载中…';
     $('flowLabel').textContent = '';
