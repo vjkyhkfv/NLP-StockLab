@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>观澜 StockLab · 行情研究台</title>
+    <link rel="icon" href="./favicon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./workspace.css" />
+    <script defer src="./catalog.js"></script><script defer src="./edition.js"></script><script defer src="./workspace.js"></script>
+    <script defer src="./echarts.min.js"></script>
+    <script defer src="./main.js"></script>
+  <style>
+#reading {max-width:min(440px,90vw);border:1px solid #dae4f5;border-radius:18px;padding:26px;color:#13243e;font:16px/1.7 system-ui,sans-serif}
+#reading::backdrop {background:#13243e50}
+#reading h2 {font-size:20px} #reading button {width:100%;color:white;background:#2458d3}
+</style></head>
+  <body>
+    <header id="workbar" data-page="market"></header>
+    <main class="wrap" id="board">
+      <div class="bar top">
+        <div class="row">
+          <h1>行情看板</h1>
+          <span class="tag">A 股 · 历史快照</span>
+        </div>
+        <div class="row tools">
+          <span id="status" role="status"></span
+          ><button id="reload" title="刷新行情" aria-label="刷新行情" hidden>↻</button>
+        </div>
+      </div>
+      <div id="error" role="alert" hidden></div>
+      <div class="layout" id="content" hidden>
+        <div class="primary">
+          <section class="card">
+            <div class="summary">
+              <div>
+                <div class="row">
+                  <h2 id="name"></h2>
+                  <span id="code"></span><button id="star" aria-label="加入自选">☆</button>
+                </div>
+                <div class="quote"><strong id="price"></strong><b id="change"></b></div>
+              </div>
+              <div id="numbers"></div>
+              <button id="expandMetrics" aria-expanded="false" aria-controls="numbers">更多行情 ▾</button>
+            </div>
+            <div class="toolbar bar">
+              <div id="periods" class="seg" aria-label="行情周期">
+                <button data-p="1">分时</button><button data-p="5">5分</button
+                ><button data-p="15">15分</button><button data-p="30">30分</button
+                ><button data-p="60">60分</button><button data-p="D" class="on">日线</button>
+              </div>
+              <div class="row controls">
+                <select id="window" aria-label="观察窗口">
+                  <option value="20">20 根</option>
+                  <option value="60">60 根</option>
+                  <option selected value="120">120 根</option>
+                  <option value="240">240 根</option></select
+                ><button id="reset">重置缩放</button><button id="csv">导出 CSV</button>
+              </div>
+            </div>
+            <div class="bar toggles">
+              <div id="indicators" class="row">
+                <button class="on" title="移动平均线">MA</button
+                ><button class="on" title="布林带">BOLL</button
+                ><button class="on" title="指数平滑异同移动平均线">MACD</button
+                ><button title="相对强弱指标">RSI</button>
+              </div>
+              <label><input type="checkbox" id="events" checked /> 事件标记</label>
+            </div>
+            <div class="bar researchBar">
+              <div id="inspect"></div>
+              <button class="askAgent" id="askBar">解读 K 线</button>
+            </div>
+            <button id="release" hidden>回到最新 ×</button>
+            <div id="legend"></div>
+            <div
+              id="chart"
+              role="img"
+              tabindex="0"
+              aria-label="价格、成交量与技术指标联动图，左右方向键切换数据，点击锁定，双击解锁"
+            ></div>
+            <div class="eventKey">
+              <span>成交量按本柱收盘与开盘比较</span><span class="up">■ 上涨</span
+              ><span class="down">■ 下跌</span><span>■ 持平</span
+              ><span id="markerKey">● 资讯　<span>● 放量</span>　<b>● 涨跌停候选</b></span>
+            </div>
+            <div id="focusEvent" hidden></div>
+            <div class="bar foot">
+              <span id="source"></span><span id="hint">滚轮缩放 · 拖动平移 · 点击锁定</span>
+            </div>
+          </section>
+          <section class="card pad">
+            <div class="bar">
+              <h3>相对表现</h3>
+              <span id="compareLabel"></span>
+            </div>
+            <div id="stats"></div>
+            <div id="compare" class="smallChart"></div>
+          </section>
+          <section class="card pad">
+            <div class="bar">
+              <h3>行情明细</h3>
+              <span id="total"></span>
+            </div>
+            <div class="tablebox">
+              <table>
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>开盘</th>
+                    <th>最高</th>
+                    <th>最低</th>
+                    <th>收盘</th>
+                    <th>成交量（股）</th>
+                    <th>标记</th>
+                  </tr>
+                </thead>
+                <tbody id="details"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <aside>
+          <section class="card pad">
+            <div class="bar">
+              <h3>我的自选</h3>
+              <span>日涨跌幅</span>
+            </div>
+            <div id="watch"></div>
+          </section>
+          <section class="card pad">
+            <div class="bar">
+              <h3>资金流向</h3>
+              <span id="flowDate"></span>
+            </div>
+            <div id="flowInfo"></div>
+            <div id="flowChart"></div>
+            <div id="flowLabel" class="note"></div>
+          </section>
+          <section class="card pad">
+            <div class="bar">
+              <h3>个股资讯</h3>
+              <a id="rawLink" hidden>全部资讯</a>
+            </div>
+            <div id="news"></div>
+            <div class="note">按标题关键词标注方向，点击标题查看原文。盘后消息不回填到当日收盘。</div>
+          </section>
+        </aside>
+      </div>
+      <details class="card pad">
+        <summary>指标口径与数据说明</summary>
+        <p>
+          价格为人民币、不复权。分时展示存档交易日每分钟收盘价，其余周期为 K
+          线。图中蓝点为资讯、金点为放量、紫点为涨跌停相关标记。成交量按股计，红色表示收盘高于开盘，绿色表示低于开盘，灰色表示持平。本页使用收盘后采集的真实历史行情，覆盖 8 只股票。联网查询与研究 Agent 见完整源码。
+        </p>
+        <p>
+          MA 为收盘价简单移动平均。BOLL 为 20 期均值 ± 2 倍总体标准差。MACD 采用 12、26、9，柱为 2 × (DIF −
+          DEA)。RSI 采用 14 期 Wilder 平滑。预热不足显示空值。对比采用共同时间戳的首个收盘价归一化，年化波动按
+          252 个交易日折算。
+        </p>
+        <p>
+          日成交量达到前 20 日均量的 2
+          倍标记放量。当日涨跌停以行情源给出的限价为准。历史疑似涨跌停仅根据参考价或前收盘价和板块常规幅度筛选，不适用于特殊处理、新股等情形。资讯归入发布时间之后首根已结束的可见
+          K 线。主力净流入采用数据源的大单与超大单口径。
+        </p>
+      </details>
+    </main>
+    <main class="wrap" id="lab" hidden>
+      <div class="bar top">
+        <h1>模型回放 <span class="tag">预测与实绩</span></h1>
+        <div class="row">
+          <button class="askAgent" id="askReplay" disabled>解读误差</button
+          ><button id="back">返回行情</button>
+        </div>
+      </div>
+      <section class="card pad">
+        <div id="modelProgress" role="status" class="note" hidden></div>
+        <div id="replayContent" hidden>
+          <div class="bar labHead">
+            <div>
+              <h2 id="caseName">历史留出检验</h2>
+              <span id="method" class="note"></span>
+            </div>
+            <select id="cases" aria-label="回放案例"></select>
+          </div>
+          <p id="anchor"></p>
+          <div id="replayStats"></div>
+          <div id="score" role="status"></div>
+          <div id="fan"></div>
+          <div class="bar labHead">
+            <h3 id="checkTitle"></h3>
+            <a id="official" target="_blank" rel="noopener">查看原始结果 ↗</a>
+          </div>
+          <div class="tablebox">
+            <table>
+              <thead id="checkHead"></thead>
+              <tbody id="checkRows"></tbody>
+            </table>
+          </div>
+          <p class="note" id="archiveNote">
+            独立历史案例。公开样例由作者发布，本地重新计算区间和误差。历史相似窗口使用截至决策点已经完整观察的历史片段。分位区间来自有限条生成路径，路径占比不代表真实上涨概率。单次回放不能说明长期预测能力。
+          </p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

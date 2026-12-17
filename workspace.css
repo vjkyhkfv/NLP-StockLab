@@ -1,0 +1,363 @@
+#workbar {
+  background: #fff;
+  border-bottom: 1px solid #e1e7f1;
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  box-shadow: 0 1px 6px #14336503;
+}
+#workbar *,
+#stockPicker * {
+  box-sizing: border-box;
+}
+.workinner {
+  width: min(94%, 1320px);
+  margin: auto;
+  height: 66px;
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 3vw, 48px);
+  font:
+    14px/1.5 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+}
+#workbar a {
+  text-decoration: none;
+  white-space: nowrap;
+}
+#workbar .worklogo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #15243e;
+  font-size: 20px;
+  font-weight: 730;
+}
+#workbar .worklogo span {
+  color: #2459da;
+  font-size: 16px;
+  letter-spacing: -0.45px;
+}
+#workbar nav {
+  width: auto;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: clamp(16px, 2vw, 34px);
+  margin: 0;
+}
+#workbar nav a {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  position: relative;
+  color: #52617a;
+  font-size: 14px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  line-height: 1.5;
+}
+#workbar nav a:hover,
+#workbar nav [aria-current] {
+  color: #215ae5;
+}
+#workbar nav [aria-current] {
+  font-weight: 650;
+}
+#workbar nav [aria-current]:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: #285ee4;
+  width: 100%;
+  border-radius: 3px;
+}
+#workbar .tools {
+  margin: 0 0 0 -12px;
+}
+#switchStock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  background: #f5f8fd;
+  color: #273d5e;
+  font: inherit;
+  font-size: 13px;
+  margin-left: auto;
+  border: 1px solid #dae4f2;
+  padding: 0 12px;
+  height: 37px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+#switchStock:hover {
+  border-color: #8eafe9;
+}
+#workCode {
+  color: #697c98;
+  font-size: 12px;
+}
+#switchStock b {
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.changeStock {
+  color: #235bd8;
+  border-left: 1px solid #d3dfed;
+  padding-left: 10px;
+  margin-left: 3px;
+}
+#stockPicker {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(445px, 92%);
+  border: none;
+  border-radius: 19px;
+  padding: 20px 22px 18px;
+  box-shadow: 0 12px 72px #0f20442b;
+  max-height: 88dvh;
+  background: white;
+  color: #15243e;
+  font:
+    14px/1.5 'Segoe UI',
+    'Microsoft YaHei',
+    sans-serif;
+}
+#stockPicker::backdrop {
+  background: #172d514d;
+  backdrop-filter: blur(3px);
+}
+#stockPicker button {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  font: inherit;
+  border: 0;
+  background: none;
+  color: #243756;
+  cursor: pointer;
+  gap: 12px;
+  text-align: left;
+  border-radius: 9px;
+}
+#stockPicker .picktop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 17px;
+}
+#stockPicker #closePicker {
+  font-size: 24px;
+  padding: 0 8px;
+  color: #697890;
+}
+#stockPicker #search {
+  display: block;
+  border: 1px solid #96b8fc;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 16px;
+  width: 100%;
+  margin: 14px 0;
+  color: #172948;
+  box-shadow: 0 0 0 3px #e8f0ff;
+  background: white;
+}
+#stockChoices {
+  max-height: 48dvh;
+  overflow: auto;
+}
+#pickNote {
+  font-size: 13px;
+  color: #677995;
+  margin: 12px 0 5px;
+}
+#stockChoices button {
+  width: 100%;
+  padding: 11px;
+}
+#stockChoices span {
+  color: #697890;
+  font-size: 13px;
+}
+#stockChoices small {
+  margin-left: auto;
+  color: #235bd8;
+}
+#stockPicker button:hover,
+#stockPicker .picked {
+  background: #edf4ff;
+  color: #255de5;
+}
+html {
+  scroll-padding-top: 82px;
+}
+@media (max-width: 1120px) {
+  #workbar .worklogo span,
+  #workCode {
+    display: none;
+  }
+  #workbar nav {
+    gap: 15px;
+  }
+}
+@media (max-width: 924px) {
+  .workinner {
+    flex-wrap: wrap;
+    padding-top: 8px;
+    height: auto;
+    gap: 0;
+  }
+  #workbar nav {
+    order: 4;
+    width: 100%;
+    height: 44px;
+    justify-content: space-between;
+    max-width: 515px;
+    margin-right: calc(100% - min(515px, 100%));
+    gap: 6px;
+  }
+  #workbar .tools {
+    margin: 0 0 0 8px;
+  }
+  #workbar .worklogo {
+    font-size: 18px;
+  }
+  #workbar .worklogo img {
+    width: 28px;
+    height: 28px;
+  }
+  #switchStock {
+    height: 34px;
+    padding: 0 9px;
+    gap: 6px;
+  }
+  html {
+    scroll-padding-top: 101px;
+  }
+}
+@media (max-width: 570px) {
+  #workbar nav a {
+    font-size: 13px;
+    padding: 0;
+  }
+  #workbar .worklogo {
+    font-size: 16px;
+    gap: 5px;
+  }
+  #workbar .tools #report {
+    margin-left: 0;
+    width: 32px;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  #workbar .tools button {
+    width: 30px;
+    height: 31px;
+  }
+  #workbar .tools {
+    margin-left: 5px;
+    gap: 0;
+  }
+  #switchStock b {
+    max-width: 6em;
+  }
+  #switchStock .changeStock {
+    padding-left: 6px;
+  }
+}
+@media (max-width: 405px) {
+  #workbar:has(.tools) .changeStock {
+    display: none;
+  }
+  #switchStock b {
+    max-width: 5em;
+  }
+}
+@media (max-width: 350px) {
+  #workbar nav a {
+    font-size: 12px;
+  }
+  #workbar .tools #audit {
+    width: 26px;
+  }
+  #switchStock {
+    padding: 0 6px;
+  }
+}
+button.askAgent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  background: #edf3ff;
+  color: #1852cf;
+  border: 1px solid #cddfff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 7px 11px;
+}
+button.askAgent::before {
+  content: '✦';
+  font-size: 16px;
+  line-height: 16px;
+}
+button.askAgent:hover:not(:disabled) {
+  background: #2059de;
+  color: white;
+  border-color: #2059de;
+}
+.researchBar #inspect {
+  flex: 1;
+  min-width: 0;
+  margin-right: 0;
+}
+.researchBar #askBar {
+  margin-right: 15px;
+}
+#askSelection {
+  font-size: 12px;
+}
+@media (max-width: 680px) {
+  button.askAgent {
+    font-size: 12px;
+    padding: 7px 8px;
+    gap: 3px;
+  }
+  .researchBar {
+    gap: 6px;
+  }
+  .researchBar #askBar {
+    margin-right: 8px;
+  }
+  #experimentPanel .bar,
+  #experimentPanel .row,
+  .research .actions {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  #lab .top,
+  #lab .row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #lab #back {
+    font-size: 12px;
+  }
+  #detail-actions {
+    gap: 6px;
+  }
+  #detail-actions button {
+    font-size: 12px;
+  }
+}
