@@ -44,18 +44,27 @@ window.Edition = (() => {
     feedCache.set(code,{at:Date.now(),promise});
     return promise;
   }
-  const coverage = online ? query('status').catch(()=>null) : Promise.resolve(null);
+  let validatedAt=0,health;
+  function coverage(){
+    if(!health||Date.now()-validatedAt>60000){
+      validatedAt=Date.now();health=query('quality').catch(()=>null);
+    }
+    return health;
+  }
+  let labelVersion=0;
   function label(d) {
     const tag = document.querySelector('#board .tag');
-    tag.title = '';
+    const ticket=++labelVersion;tag.title = '';
     if (!online || !['云端日线','分时查询'].includes(d.meta.status)) {
       tag.textContent = online ? '连接中断 · 历史快照' : '离线 · 历史快照';
       return;
     }
     tag.textContent = '沪深京 A 股';
-    coverage.then(s => {
-      if (!s?.ready || tag.textContent !== '沪深京 A 股') return;
-      tag.textContent = '沪深京 · ' + s.count + ' 只';
+    coverage().then(s => {
+      if (ticket!==labelVersion || !s?.ready || tag.textContent !== '沪深京 A 股') return;
+      const day=d.asof.slice(0,10);
+      const hint=d.period==='D'?(day<s.asof?'个股日线 '+day.slice(5):s.phase==='pending'?'日线待更新':day>s.asof?'正在同步':''):(day!==s.asof?'日线 '+s.asof.slice(5):'');
+      tag.textContent = hint || '沪深京 · ' + s.count + ' 只';
       tag.title = '全市场日线截至 ' + s.asof + '，当日有成交 ' + s.traded + ' 只';
     });
   }
