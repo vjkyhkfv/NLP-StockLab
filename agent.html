@@ -559,7 +559,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   pendingRisk=false;
   $('reply').hidden=true;
   if(t==='核查'){requestedReview=true;if($('challenge'))$('challenge').open=true;go('analysis')}
-  else if(t==='全市场验证')go('audit');
+  else if(t==='全市场验证'){$('auditTitle').parentElement.open=true;go('audit')}
   else if(t==='研读')go('analysis');
   else if(t==='扫描')go('patrol');
   else if(t==='公告'||t==='报道'){filter(t);go('evidence')}
@@ -610,6 +610,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  };
  function nav(){
   asked++;pendingRisk=false;
+  if(location.hash==='#audit')$('auditTitle').parentElement.open=true;
   go(location.hash==='#audit'?'audit':location.hash==='#analysis'?'analysis':location.hash==='#patrol'?'patrol':location.hash==='#evidence'?'evidence':location.hash==='#validation'?'validation':'agent');
  }
  window.addEventListener('hashchange',nav);
